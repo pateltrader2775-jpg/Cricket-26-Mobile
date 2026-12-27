@@ -21,6 +21,7 @@ var hit_registered := false
 var fielders: Array[CricketPlayerModel] = []
 var batter_wicket: Node3D
 var bowler_wicket: Node3D
+var active_fielder: CricketPlayerModel
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -71,6 +72,7 @@ func _create_fielders() -> void:
 		fielder.position = positions[i]
 		fielder.rotation.y = positions[i].x * 0.04
 		add_child(fielder)
+		fielder.ball_collected.connect(_on_fielder_collected_ball)
 		fielders.append(fielder)
 
 func _create_pitch_collision() -> void:
@@ -146,10 +148,29 @@ func _on_shot_pressed() -> void:
 	active_ball.apply_bat_hit(shot_direction, shot_power)
 	var runs := SHOT_RESOLVER.resolve_runs(shot_power)
 	match_state.add_runs(runs)
+	_send_nearest_fielder_to_ball()
 	batter.play_pose("celebration" if runs >= 4 else "running")
 	info_label.text = "Timed contact! %d runs." % runs
 	delivery_live = false
 	_schedule_ball_cleanup()
+
+func _send_nearest_fielder_to_ball() -> void:
+	if active_ball == null or fielders.is_empty():
+		return
+	var nearest: CricketPlayerModel = fielders[0]
+	var nearest_distance := nearest.global_position.distance_squared_to(active_ball.global_position)
+	for fielder in fielders:
+		var distance := fielder.global_position.distance_squared_to(active_ball.global_position)
+		if distance < nearest_distance:
+			nearest = fielder
+			nearest_distance = distance
+	active_fielder = nearest
+	active_fielder.chase_ball(active_ball)
+
+func _on_fielder_collected_ball(fielder: Node3D) -> void:
+	if fielder == active_fielder:
+		active_fielder = null
+		info_label.text = "Ball fielded! Ready for the next delivery."
 
 func _finish_miss() -> void:
 	delivery_live = false
@@ -160,6 +181,9 @@ func _finish_miss() -> void:
 
 func _schedule_ball_cleanup() -> void:
 	await get_tree().create_timer(2.2).timeout
+	if is_instance_valid(active_fielder):
+		active_fielder.stop_chasing()
+	active_fielder = null
 	if is_instance_valid(active_ball):
 		active_ball.queue_free()
 	active_ball = null
