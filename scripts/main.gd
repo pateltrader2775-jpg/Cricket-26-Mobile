@@ -264,7 +264,7 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		return
 	active_fielder = null
 	if run_system.running and is_instance_valid(active_ball):
-		throw_target_wicket = bowler_wicket if run_system.end_index == 0 else batter_wicket
+		throw_target_wicket = batter_wicket if run_system.throw_target_is_batter_end() else bowler_wicket
 		var target := throw_target_wicket.global_position + Vector3(0.0, 0.85, 0.0)
 		var throw_direction := (target - active_ball.global_position).normalized()
 		active_ball.freeze = false
@@ -272,7 +272,7 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		active_ball.angular_velocity = Vector3.ZERO
 		ball_is_being_thrown = true
 		fielder.play_pose("throwing")
-		info_label.text = "DIRECT HIT ATTEMPT! Fielder throws at the striker's stumps."
+		info_label.text = "DIRECT HIT ATTEMPT! Fielder throws at the far wicket."
 		return
 	shot_outcome_resolved = true
 	if run_system.resolve_fielding_pickup():
