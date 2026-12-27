@@ -702,6 +702,7 @@ func _configure_player(player: CricketPlayerModel, player_data: Dictionary, team
 	player.name = str(player_data.name)
 	player.jersey_number = int(player_data.jersey_number)
 	player.show_bat = with_bat
+	player.chase_speed = 8.0 * clampf(float(player_data.get("fielding_skill", 80)) / 80.0, 0.8, 1.2)
 	if player == batter:
 		batter_stats = player_data
 	elif player == bowler:
