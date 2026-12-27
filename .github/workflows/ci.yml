@@ -42,6 +42,9 @@ jobs:
       - name: Run shot placement tests
         run: godot --headless --path . --script res://tests/test_shot_placement.gd
 
+      - name: Run fielder AI tests
+        run: godot --headless --path . --script res://tests/test_fielding_ai.gd
+
       - name: Run wicket impact tests
         run: godot --headless --path . --script res://tests/test_cricket_wicket.gd
 
