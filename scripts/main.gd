@@ -34,6 +34,8 @@ var bowling_type_index := 0
 var batting_shot_index := 0
 var contact_window := 1.45
 var ball_is_being_thrown := false
+var throw_resolution_timer := 0.0
+@export var throw_resolution_timeout := 1.15
 var throw_target_wicket: CricketWicket
 @export var fielder_throw_speed := 24.0
 
@@ -53,6 +55,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if ball_is_being_thrown and run_system.running:
+		throw_resolution_timer -= delta
+		if throw_resolution_timer <= 0.0:
+			ball_is_being_thrown = false
+			throw_target_wicket = null
+			if run_system.complete_run() and is_instance_valid(batter):
+				batter.position.z = -7.0 if run_system.end_index == 1 else 2.1
+				batter.play_pose("batting")
+			info_label.text = "Throw missed! Batter made the crease safely."
 	if run_system.running and not ball_is_being_thrown:
 		run_timer -= delta
 		if run_timer <= 0.0:
@@ -82,6 +93,7 @@ func _create_wickets() -> void:
 func _on_wicket_broken(wicket: CricketWicket) -> void:
 	if ball_is_being_thrown and wicket == throw_target_wicket and run_system.running and not match_state.innings_over:
 		ball_is_being_thrown = false
+		throw_resolution_timer = 0.0
 		shot_outcome_resolved = true
 		pending_shot_runs = 0
 		var completed_before_run_out: int = run_system.completed_runs
@@ -272,6 +284,7 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		active_ball.linear_velocity = throw_direction * fielder_throw_speed
 		active_ball.angular_velocity = Vector3.ZERO
 		ball_is_being_thrown = true
+		throw_resolution_timer = throw_resolution_timeout
 		fielder.play_pose("throwing")
 		info_label.text = "DIRECT HIT ATTEMPT! Fielder throws at the far wicket."
 		return
@@ -328,6 +341,7 @@ func _schedule_ball_cleanup() -> void:
 		active_ball.queue_free()
 	active_ball = null
 	ball_is_being_thrown = false
+	throw_resolution_timer = 0.0
 	throw_target_wicket = null
 	batter.play_pose("idle")
 	bowler.play_pose("idle")
