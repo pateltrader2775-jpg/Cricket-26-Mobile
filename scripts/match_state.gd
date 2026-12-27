@@ -21,6 +21,7 @@ var innings_over: bool = false
 var target_runs: int = 0
 var batting_end: int = 0
 var result: String = ""
+var innings_number: int = 1
 
 func reset_innings() -> void:
 	runs = 0
@@ -30,6 +31,7 @@ func reset_innings() -> void:
 	target_runs = 0
 	batting_end = 0
 	result = ""
+	innings_number = 1
 	score_changed.emit(runs, wickets, legal_balls)
 
 func start_chase(target: int) -> bool:
@@ -66,6 +68,8 @@ func record_delivery(
 		return false
 	if wicket:
 		var dismissal := wicket_type.to_lower()
+		if not ["bowled", "caught", "lbw", "run_out", "stumped", "hit_wicket"].has(dismissal):
+			return false
 		if kind == EXTRA_NO_BALL and dismissal != "run_out":
 			return false
 		if kind == EXTRA_WIDE and not ["run_out", "stumped", "hit_wicket"].has(dismissal):
@@ -78,8 +82,12 @@ func record_delivery(
 	if legal_delivery:
 		legal_balls += 1
 
-	var completed_total := batter_runs + completed_runs
-	if completed_total % 2 == 1:
+	var strike_runs := completed_runs
+	if kind == EXTRA_NONE or kind == EXTRA_NO_BALL:
+		strike_runs += batter_runs
+	elif kind == EXTRA_WIDE:
+		strike_runs += max(0, extra_runs - 1)
+	if strike_runs % 2 == 1:
 		batting_end = 1 - batting_end
 	if legal_delivery and legal_balls > 0 and legal_balls % 6 == 0:
 		batting_end = 1 - batting_end
@@ -131,5 +139,34 @@ func _update_state() -> void:
 
 func _finish_innings() -> void:
 	if not innings_over:
+		if target_runs > 0 and runs < target_runs:
+			result = "TARGET_NOT_REACHED"
 		innings_over = true
 		innings_complete.emit()
+
+func begin_second_innings(target: int) -> bool:
+	if not innings_over or innings_number != 1 or target <= 0:
+		return false
+	runs = 0
+	wickets = 0
+	legal_balls = 0
+	innings_over = false
+	target_runs = target
+	batting_end = 0
+	result = ""
+	innings_number = 2
+	score_changed.emit(runs, wickets, legal_balls)
+	return true
+
+func get_result_text() -> String:
+	match result:
+		"TARGET_REACHED":
+			return "Chase successful"
+		"TARGET_NOT_REACHED":
+			return "Target not reached"
+		"ALL_OUT":
+			return "All out"
+		"OVERS_COMPLETE":
+			return "Overs complete"
+		_:
+			return "In progress"
