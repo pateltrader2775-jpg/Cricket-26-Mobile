@@ -6,6 +6,7 @@ class_name CricketPlayerModel
 @export var skin_color := Color(0.72, 0.48, 0.34)
 @export var helmet_color := Color(0.06, 0.08, 0.12)
 @export var show_bat := true
+@export var is_wicketkeeper := false
 
 signal ball_collected(fielder: Node3D)
 signal ball_caught(fielder: Node3D)
@@ -56,12 +57,14 @@ func _update_chase(delta: float) -> void:
 	var distance := direction.length()
 	if chase_target is CricketBall:
 		var live_ball := chase_target as CricketBall
-		if live_ball.global_position.y >= catch_min_height and live_ball.global_position.y <= catch_max_height and distance <= catch_radius:
+		var effective_catch_radius := catch_radius + (0.3 if is_wicketkeeper else 0.0)
+		if live_ball.global_position.y >= catch_min_height and live_ball.global_position.y <= catch_max_height and distance <= effective_catch_radius:
 			chase_target = null
 			play_pose("catching")
 			ball_caught.emit(self)
 			return
-	if distance <= pickup_radius:
+	var effective_pickup_radius := pickup_radius + (0.15 if is_wicketkeeper else 0.0)
+	if distance <= effective_pickup_radius:
 		chase_target = null
 		play_pose("idle")
 		ball_collected.emit(self)
