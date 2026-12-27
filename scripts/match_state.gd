@@ -76,7 +76,10 @@ func record_delivery(
 			return false
 
 	var legal_delivery := kind != EXTRA_WIDE and kind != EXTRA_NO_BALL
-	runs += batter_runs + extra_runs
+	var delivery_runs := batter_runs + extra_runs
+	if kind == EXTRA_NONE or kind == EXTRA_NO_BALL:
+		delivery_runs += completed_runs
+	runs += delivery_runs
 	if wicket:
 		wickets += 1
 	if legal_delivery:
