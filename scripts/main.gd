@@ -5,6 +5,7 @@ const BALL_SCENE: PackedScene = preload("res://scenes/cricket_ball.tscn")
 const SHOT_RESOLVER = preload("res://scripts/cricket_shot.gd")
 const WICKET_SCENE: PackedScene = preload("res://scenes/wicket.tscn")
 const STADIUM_SCRIPT = preload("res://scripts/stadium.gd")
+const BOWLING_DELIVERY = preload("res://scripts/bowling_delivery.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -26,6 +27,7 @@ var pending_shot_runs := 0
 var shot_outcome_resolved := false
 var run_system = preload("res://scripts/run_between_wickets.gd").new()
 var run_timer := 0.0
+var bowling_type_index := 0
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -141,12 +143,14 @@ func _on_bowl_pressed() -> void:
 	active_ball.name = "LiveBall"
 	active_ball.position = Vector3(randf_range(-0.22, 0.22), 1.12, -6.2)
 	add_child(active_ball)
-	active_ball.bowl(Vector3(randf_range(-0.25, 0.25), -0.1, 9.2))
+	var profile: Dictionary = BOWLING_DELIVERY.get_profile(bowling_type_index)
+	bowling_type_index = (bowling_type_index + 1) % BOWLING_DELIVERY.get_types().size()
+	active_ball.bowl(BOWLING_DELIVERY.get_velocity(profile, randf_range(-0.12, 0.12)), profile.spin, profile.swing)
 	bowler.play_pose("bowling")
 	batter.play_pose("batting")
 	delivery_live = true
 	hit_registered = false
-	info_label.text = "Delivery coming in — time your shot!"
+	info_label.text = "%s delivery — time your shot!" % profile.name
 
 func _on_shot_pressed() -> void:
 	if not delivery_live or hit_registered or active_ball == null:
