@@ -32,6 +32,16 @@ func record_delivery(batter_name: String, bowler_name: String, batter_runs: int 
 	if batter_runs < 0 or extra_runs < 0 or completed_runs < 0:
 		return
 	var kind := extra_type.to_lower()
+	if not ["none", "wide", "no_ball", "bye", "leg_bye"].has(kind):
+		return
+	if kind == "none" and extra_runs != 0:
+		return
+	if kind == "wide" and (extra_runs < 1 or batter_runs != 0 or legal_ball):
+		return
+	if kind == "no_ball" and (extra_runs < 1 or legal_ball):
+		return
+	if (kind == "bye" or kind == "leg_bye") and (extra_runs < 1 or batter_runs != 0 or not legal_ball):
+		return
 	var batter_line: Dictionary = batters.get(batter_name, {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "dismissal": "not out"})
 	var bowler_line: Dictionary = bowlers.get(bowler_name, {"runs_conceded": 0, "wickets": 0, "legal_balls": 0})
 	var credited_runs := batter_runs
