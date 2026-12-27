@@ -12,6 +12,8 @@ func _run() -> void:
 	_test_wickets_and_dismissal_restrictions()
 	_test_completed_runs_before_run_out()
 	_test_chase_and_result()
+	_test_second_innings_and_target_not_reached()
+	_test_extra_run_strike_rotation()
 	_test_invalid_inputs_and_reset()
 	print("PASS: expanded cricket rules tests")
 	quit(0)
@@ -92,6 +94,30 @@ func _test_chase_and_result() -> void:
 	assert(state.record_delivery(1))
 	assert(state.innings_over)
 	assert(state.result == "TARGET_REACHED")
+	state.queue_free()
+
+func _test_second_innings_and_target_not_reached() -> void:
+	var state = _new_state(1, 2)
+	assert(state.record_delivery(3))
+	for i in range(5):
+		assert(state.record_delivery(0))
+	assert(state.innings_over and state.result == "OVERS_COMPLETE")
+	assert(state.begin_second_innings(4))
+	assert(state.innings_number == 2 and state.runs == 0 and state.legal_balls == 0)
+	assert(state.target_runs == 4 and not state.innings_over)
+	for i in range(6):
+		assert(state.record_delivery(0))
+	assert(state.innings_over and state.result == "TARGET_NOT_REACHED")
+	assert(state.get_result_text() == "Target not reached")
+	assert(not state.begin_second_innings(5))
+	state.queue_free()
+
+func _test_extra_run_strike_rotation() -> void:
+	var state = _new_state(2)
+	assert(state.record_delivery(0, MatchStateScript.EXTRA_BYE, 1, 1))
+	assert(state.batting_end == 1, "One completed bye should rotate strike once")
+	assert(state.record_delivery(0, MatchStateScript.EXTRA_WIDE, 2, 1))
+	assert(state.batting_end == 0, "One additional run on a wide should rotate strike")
 	state.queue_free()
 
 func _test_invalid_inputs_and_reset() -> void:
