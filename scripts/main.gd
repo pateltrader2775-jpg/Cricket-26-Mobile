@@ -309,7 +309,7 @@ func _load_custom_teams() -> void:
 			continue
 		team["id"] = custom_id
 		custom_team_data[custom_id] = team
-		custom_team_counter += 1
+		custom_team_counter = maxi(custom_team_counter, int(str(custom_id).get_slice("_", 1)))
 
 func _save_custom_team(team_id: String, team: Dictionary) -> void:
 	var config := ConfigFile.new()
@@ -415,8 +415,8 @@ func _refresh_team_rosters() -> void:
 	if match_state.legal_balls > 0 or match_state.runs > 0 or match_state.wickets > 0 or match_state.innings_number > 1:
 		info_label.text = "Teams are locked after the first delivery."
 		return
-	batting_team_data = TEAM_ROSTER.get_team(batting_team_id)
-	bowling_team_data = TEAM_ROSTER.get_team(bowling_team_id)
+	batting_team_data = _get_team_data(batting_team_id)
+	bowling_team_data = _get_team_data(bowling_team_id)
 	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
 	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
 	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
