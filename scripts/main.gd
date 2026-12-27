@@ -1,8 +1,20 @@
 extends Node3D
 
+const PLAYER_SCENE: PackedScene = preload("res://scenes/player_model.tscn")
+const BALL_SCENE: PackedScene = preload("res://scenes/cricket_ball.tscn")
+
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
 @onready var info_label: Label = $HUD/InfoLabel
+@onready var camera: Camera3D = $Camera3D
+
+var batter: CricketPlayerModel
+var bowler: CricketPlayerModel
+var active_ball: CricketBall
+var close_camera := false
+var shot_power := 22.0
+var delivery_live := false
+var hit_registered := false
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -10,7 +22,117 @@ func _ready() -> void:
 	$HUD/Controls/RunButton.pressed.connect(_on_run_pressed)
 	$HUD/Controls/BoundaryButton.pressed.connect(_on_boundary_pressed)
 	$HUD/Controls/SixButton.pressed.connect(_on_six_pressed)
+	_add_gameplay_controls()
+	_create_pitch_collision()
+	_create_players()
 	_on_score_changed(match_state.runs, match_state.wickets, match_state.legal_balls)
+	info_label.text = "BOWL to deliver • SHOT when the ball reaches the batter."
+
+func _create_pitch_collision() -> void:
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "PitchCollision"
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(3.2, 0.3, 18.0)
+	collision.shape = shape
+	floor_body.position = Vector3(0, -0.15, 0)
+	floor_body.add_child(collision)
+	add_child(floor_body)
+
+func _create_players() -> void:
+	batter = PLAYER_SCENE.instantiate() as CricketPlayerModel
+	batter.name = "Batter"
+	batter.position = Vector3(0, 0, 2.1)
+	add_child(batter)
+	bowler = PLAYER_SCENE.instantiate() as CricketPlayerModel
+	bowler.name = "Bowler"
+	bowler.show_bat = false
+	bowler.team_color = Color(0.72, 0.12, 0.1)
+	bowler.trim_color = Color(0.95, 0.82, 0.25)
+	bowler.position = Vector3(0, 0, -7.0)
+	bowler.rotation_degrees.y = 180
+	add_child(bowler)
+	_update_camera()
+
+func _add_gameplay_controls() -> void:
+	var controls: HBoxContainer = $HUD/Controls
+	for item in controls.get_children():
+		item.custom_minimum_size = Vector2(104, 60)
+	_add_button(controls, "BOWL", _on_bowl_pressed)
+	_add_button(controls, "SHOT", _on_shot_pressed)
+	_add_button(controls, "CAMERA", _on_camera_pressed)
+
+func _add_button(parent: Node, label: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = label
+	button.custom_minimum_size = Vector2(104, 60)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+func _on_bowl_pressed() -> void:
+	if delivery_live or match_state.innings_finished:
+		return
+	if active_ball != null:
+		active_ball.queue_free()
+	active_ball = BALL_SCENE.instantiate() as CricketBall
+	active_ball.name = "LiveBall"
+	active_ball.position = Vector3(randf_range(-0.22, 0.22), 1.12, -6.2)
+	add_child(active_ball)
+	active_ball.bowl(Vector3(randf_range(-0.25, 0.25), -0.1, 9.2))
+	bowler.play_pose("bowling")
+	batter.play_pose("batting")
+	delivery_live = true
+	hit_registered = false
+	info_label.text = "Delivery coming in — time your shot!"
+
+func _on_shot_pressed() -> void:
+	if not delivery_live or hit_registered or active_ball == null:
+		info_label.text = "Press BOWL first, then time your shot."
+		return
+	var bat_point := batter.to_global(Vector3(0.48, 0.9, 0.34))
+	var distance := active_ball.global_position.distance_to(bat_point)
+	if distance > 1.25:
+		info_label.text = "Too early or too late! Try again on the next delivery."
+		_finish_miss()
+		return
+	hit_registered = true
+	var shot_direction := Vector3(randf_range(-0.35, 0.35), 0.42, 1.0).normalized()
+	active_ball.apply_bat_hit(shot_direction, shot_power)
+	var runs := CricketShot.resolve_runs(shot_power)
+	match_state.add_runs(runs)
+	batter.play_pose("celebration" if runs >= 4 else "running")
+	info_label.text = "Timed contact! %d runs." % runs
+	delivery_live = false
+	_schedule_ball_cleanup()
+
+func _finish_miss() -> void:
+	delivery_live = false
+	batter.play_pose("idle")
+	# A missed delivery is recorded as a legal dot ball in this prototype.
+	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, false, "")
+	_schedule_ball_cleanup()
+
+func _schedule_ball_cleanup() -> void:
+	await get_tree().create_timer(2.2).timeout
+	if is_instance_valid(active_ball):
+		active_ball.queue_free()
+	active_ball = null
+	batter.play_pose("idle")
+	bowler.play_pose("idle")
+
+func _on_camera_pressed() -> void:
+	close_camera = not close_camera
+	_update_camera()
+
+func _update_camera() -> void:
+	if camera == null:
+		return
+	if close_camera:
+		camera.position = Vector3(0, 3.1, 6.2)
+		camera.rotation_degrees = Vector3(-12, 0, 0)
+	else:
+		camera.position = Vector3(0, 8, 13)
+		camera.rotation_degrees = Vector3(-27, 0, 0)
 
 func _on_run_pressed() -> void:
 	match_state.add_runs(1)
@@ -23,7 +145,6 @@ func _on_six_pressed() -> void:
 
 func _on_score_changed(runs: int, wickets: int, balls: int) -> void:
 	score_label.text = "%d/%d   •   %d.%d overs" % [runs, wickets, int(balls / 6), balls % 6]
-	info_label.text = "Tap RUN, BOUNDARY or SIX to exercise innings scoring."
 
 func _on_innings_complete() -> void:
 	info_label.text = "Innings complete. Restart the scene to play again."
