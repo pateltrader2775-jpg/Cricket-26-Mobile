@@ -245,25 +245,35 @@ func _apply_pose() -> void:
 			left_leg.rotation.x = -0.12
 			right_leg.rotation.x = 0.12
 		"front_foot":
-			left_arm.rotation = Vector3(-1.05, 0.0, -0.45)
-			right_arm.rotation = Vector3(-1.35, 0.0, 0.5)
-			left_leg.rotation = Vector3(-0.55, 0.0, 0.0)
-			right_leg.rotation = Vector3(0.28, 0.0, 0.0)
+			var drive_phase := smoothstep(0.0, 0.62, pose_elapsed)
+			left_arm.rotation = Vector3(-0.72, 0.0, -0.28).lerp(Vector3(-1.65, 0.0, -0.62), drive_phase)
+			right_arm.rotation = Vector3(-0.9, 0.0, 0.32).lerp(Vector3(-1.85, 0.0, 0.58), drive_phase)
+			left_leg.rotation = Vector3(-0.18, 0.0, 0.0).lerp(Vector3(-0.62, 0.0, 0.0), drive_phase)
+			right_leg.rotation = Vector3(0.08, 0.0, 0.0).lerp(Vector3(0.32, 0.0, 0.0), drive_phase)
+			if rig != null:
+				rig.rotation.y = -0.22 * drive_phase
 		"back_foot":
-			left_arm.rotation = Vector3(-1.35, 0.0, -0.55)
-			right_arm.rotation = Vector3(-1.05, 0.0, 0.55)
-			left_leg.rotation = Vector3(0.3, 0.0, 0.0)
-			right_leg.rotation = Vector3(-0.5, 0.0, 0.0)
+			var backfoot_phase := smoothstep(0.0, 0.5, pose_elapsed)
+			left_arm.rotation = Vector3(-0.95, 0.0, -0.35).lerp(Vector3(-1.75, 0.0, -0.68), backfoot_phase)
+			right_arm.rotation = Vector3(-0.82, 0.0, 0.35).lerp(Vector3(-1.6, 0.0, 0.62), backfoot_phase)
+			left_leg.rotation = Vector3(0.12, 0.0, 0.0).lerp(Vector3(0.38, 0.0, 0.0), backfoot_phase)
+			right_leg.rotation = Vector3(-0.18, 0.0, 0.0).lerp(Vector3(-0.55, 0.0, 0.0), backfoot_phase)
+			if rig != null:
+				rig.rotation.y = 0.18 * backfoot_phase
 		"defensive":
-			left_arm.rotation = Vector3(-0.65, 0.0, -0.25)
-			right_arm.rotation = Vector3(-0.7, 0.0, 0.25)
-			left_leg.rotation = Vector3(-0.08, 0.0, 0.0)
-			right_leg.rotation = Vector3(0.08, 0.0, 0.0)
+			var block_phase := smoothstep(0.0, 0.32, pose_elapsed)
+			left_arm.rotation = Vector3(-0.5, 0.0, -0.2).lerp(Vector3(-0.82, 0.0, -0.3), block_phase)
+			right_arm.rotation = Vector3(-0.55, 0.0, 0.2).lerp(Vector3(-0.9, 0.0, 0.3), block_phase)
+			left_leg.rotation = Vector3(-0.04, 0.0, 0.0)
+			right_leg.rotation = Vector3(0.04, 0.0, 0.0)
 		"lofted":
-			left_arm.rotation = Vector3(-2.0, 0.0, -0.5)
-			right_arm.rotation = Vector3(-2.2, 0.0, 0.5)
-			left_leg.rotation = Vector3(-0.25, 0.0, 0.0)
-			right_leg.rotation = Vector3(0.2, 0.0, 0.0)
+			var loft_phase := smoothstep(0.0, 0.72, pose_elapsed)
+			left_arm.rotation = Vector3(-0.85, 0.0, -0.3).lerp(Vector3(-2.25, 0.0, -0.62), loft_phase)
+			right_arm.rotation = Vector3(-1.0, 0.0, 0.3).lerp(Vector3(-2.4, 0.0, 0.62), loft_phase)
+			left_leg.rotation = Vector3(-0.1, 0.0, 0.0).lerp(Vector3(-0.32, 0.0, 0.0), loft_phase)
+			right_leg.rotation = Vector3(0.08, 0.0, 0.0).lerp(Vector3(0.24, 0.0, 0.0), loft_phase)
+			if rig != null:
+				rig.rotation.y = -0.28 * loft_phase
 		"bowling":
 			left_arm.rotation.x = -1.2
 			right_arm.rotation.x = 1.35
