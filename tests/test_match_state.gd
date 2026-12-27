@@ -10,6 +10,7 @@ func _run() -> void:
 	_test_extras_and_legal_balls()
 	_test_strike_rotation_and_over_end()
 	_test_wickets_and_dismissal_restrictions()
+	_test_completed_runs_before_run_out()
 	_test_chase_and_result()
 	_test_invalid_inputs_and_reset()
 	print("PASS: expanded cricket rules tests")
@@ -74,6 +75,13 @@ func _test_wickets_and_dismissal_restrictions() -> void:
 	assert(catch_state.record_delivery(0, "none", 0, 0, true, "caught"))
 	assert(catch_state.wickets == 1 and catch_state.legal_balls == 1)
 	catch_state.queue_free()
+
+func _test_completed_runs_before_run_out() -> void:
+	var state = _new_state(2)
+	assert(state.record_delivery(0, MatchStateScript.EXTRA_NONE, 0, 1, true, "run_out"))
+	assert(state.runs == 1 and state.wickets == 1 and state.legal_balls == 1)
+	assert(state.batting_end == 1)
+	state.queue_free()
 
 func _test_chase_and_result() -> void:
 	var state = _new_state(2)
