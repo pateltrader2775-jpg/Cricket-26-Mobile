@@ -35,3 +35,6 @@ jobs:
 
       - name: Launch practice scene smoke test
         run: godot --headless --path . --quit-after 5
+
+      - name: Run stadium and wicket tests
+        run: godot --headless --path . --script res://tests/test_stadium_and_wickets.gd
