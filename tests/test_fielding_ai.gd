@@ -76,6 +76,15 @@ func _initialize() -> void:
 	fielder._update_chase(0.016)
 	assert(ordinary_pickups == 0, "Ordinary fielder must not use the wicketkeeper pickup bonus")
 	keeper.queue_free()
+	fielder.play_pose("front_foot")
+	assert(fielder.pose_elapsed == 0.0, "A batting shot must reset its animation timer")
+	fielder._apply_pose()
+	var drive_start: Vector3 = fielder._parts["arm_l"].rotation
+	fielder.pose_elapsed = 0.62
+	fielder._apply_pose()
+	var drive_finish: Vector3 = fielder._parts["arm_l"].rotation
+	assert(not drive_start.is_equal_approx(drive_finish), "Front-foot drive must animate into its follow-through")
+	assert(not is_zero_approx(fielder._parts["rig"].rotation.y), "Front-foot drive should rotate the torso through the shot")
 	fielder.play_pose("throwing")
 	assert(fielder.current_pose == "throwing", "Fielder must support a throw pose")
 	assert(fielder.pose_elapsed == 0.0, "A new pose must reset its animation timer")
