@@ -22,7 +22,6 @@ var batter: CricketPlayerModel
 var bowler: CricketPlayerModel
 var active_ball: CricketBall
 var close_camera := false
-var shot_power := 22.0
 var delivery_live := false
 var hit_registered := false
 var fielders: Array[CricketPlayerModel] = []
@@ -714,42 +713,6 @@ func _on_dive_pressed() -> void:
 	run_finish_position = Vector3(batter.position.x, batter.position.y, -7.0 if run_system.end_index == 0 else 2.1)
 	batter.play_pose("diving")
 	info_label.text = "DIVE! Batter stretches for the crease."
-
-func _on_boundary_pressed() -> void:
-	match_state.add_runs(4)
-
-func _on_six_pressed() -> void:
-	match_state.add_runs(6)
-
-func _record_scorecard_delivery(batter_runs: int = 0, extra_type: String = "none", extra_runs: int = 0, legal_ball: bool = true, wicket_type: String = "", completed_runs: int = 0) -> void:
-	if is_instance_valid(batter) and is_instance_valid(bowler):
-		scorecard.record_delivery(batter.name, bowler.name, batter_runs, extra_type, extra_runs, legal_ball, wicket_type, completed_runs)
-
-func _on_scorecard_pressed() -> void:
-	var report := ""
-	if not first_innings_scorecard.is_empty():
-		report += "FIRST INNINGS\n" + _format_scorecard_snapshot(first_innings_scorecard) + "\n\n"
-	report += "CURRENT INNINGS\n" + _format_scorecard_snapshot(scorecard.get_snapshot())
-	scorecard_dialog.dialog_text = report
-	scorecard_dialog.popup_centered(Vector2i(620, 560))
-
-func _format_scorecard_snapshot(snapshot: Dictionary) -> String:
-	var lines: Array[String] = []
-	lines.append("Team total: %d/%d  (%d.%d overs)" % [snapshot.total_runs, snapshot.total_wickets, int(snapshot.legal_balls / 6), snapshot.legal_balls % 6])
-	lines.append("BATTERS")
-	for player_name in snapshot.batters.keys():
-		var batter_line: Dictionary = snapshot.batters[player_name]
-		lines.append("%s  %d (%d)  4s %d  6s %d  %s" % [player_name, batter_line.runs, batter_line.balls, batter_line.fours, batter_line.sixes, batter_line.dismissal])
-	lines.append("BOWLERS")
-	for player_name in snapshot.bowlers.keys():
-		var bowler_line: Dictionary = snapshot.bowlers[player_name]
-		lines.append("%s  %s  %d runs  %d wickets" % [player_name, bowler_line.overs, bowler_line.runs_conceded, bowler_line.wickets])
-	lines.append("OVERS")
-	for over_line in snapshot.overs:
-		lines.append("Over %d: %d runs, %d wickets" % [over_line.over, over_line.runs, over_line.wickets])
-	if snapshot.current_over_legal_balls > 0:
-		lines.append("Current over: %d runs, %d wickets" % [snapshot.current_over_runs, snapshot.current_over_wickets])
-	return "\n".join(lines)
 
 func _on_score_changed(runs: int, wickets: int, balls: int) -> void:
 	var target_text := "   •   Target %d" % match_state.target_runs if match_state.innings_number == 2 else ""
