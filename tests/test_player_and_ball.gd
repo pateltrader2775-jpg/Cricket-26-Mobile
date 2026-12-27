@@ -17,6 +17,8 @@ func _run() -> void:
 	assert(player.current_pose == "batting")
 	player.play_pose("running")
 	assert(player.current_pose == "running")
+	player.play_pose("catching")
+	assert(player.current_pose == "catching")
 
 	var ball_scene: PackedScene = load("res://scenes/cricket_ball.tscn")
 	assert(ball_scene != null)
