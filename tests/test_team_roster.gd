@@ -10,6 +10,9 @@ func _initialize() -> void:
 	assert(coastal.roster.size() == 11, "A team must contain eleven players")
 	assert(coastal.roster[0].jersey_number == 1)
 	assert(coastal.roster[4].role == "Wicketkeeper")
+	assert(coastal.roster[0].batting_skill >= 60 and coastal.roster[0].batting_skill <= 96)
+	assert(coastal.roster[0].bowling_skill >= 58 and coastal.roster[0].bowling_skill <= 96)
+	assert(coastal.roster[0].fielding_skill >= 58 and coastal.roster[0].fielding_skill <= 96)
 	assert(ROSTER.get_player("coastal_comets", 7).name == "Arjun Pillai")
 	assert(ROSTER.get_team("missing_team").is_empty())
 	var names: Array = []
