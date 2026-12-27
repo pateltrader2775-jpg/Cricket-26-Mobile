@@ -10,6 +10,9 @@ var current_over_legal_balls := 0
 var total_runs := 0
 var total_wickets := 0
 var total_legal_balls := 0
+var total_extras := 0
+var dot_balls := 0
+var extras: Dictionary = {"wides": 0, "no_balls": 0, "byes": 0, "leg_byes": 0}
 
 func reset() -> void:
 	batters.clear()
@@ -21,6 +24,9 @@ func reset() -> void:
 	total_runs = 0
 	total_wickets = 0
 	total_legal_balls = 0
+	total_extras = 0
+	dot_balls = 0
+	extras = {"wides": 0, "no_balls": 0, "byes": 0, "leg_byes": 0}
 
 func record_delivery(batter_name: String, bowler_name: String, batter_runs: int = 0, extra_type: String = "none", extra_runs: int = 0, legal_ball: bool = true, wicket_type: String = "", completed_runs: int = 0) -> void:
 	if batter_runs < 0 or extra_runs < 0 or completed_runs < 0:
@@ -42,10 +48,21 @@ func record_delivery(batter_name: String, bowler_name: String, batter_runs: int 
 	batter_line.runs += credited_runs
 	if kind != "wide":
 		batter_line.balls += 1
-	if credited_runs == 4:
+	if batter_runs == 4:
 		batter_line.fours += 1
-	if credited_runs == 6:
+	if batter_runs == 6:
 		batter_line.sixes += 1
+	if batter_runs == 0 and completed_runs == 0 and kind != "wide" and kind != "no_ball":
+		dot_balls += 1
+	if kind == "wide":
+		extras.wides += extra_runs
+	elif kind == "no_ball":
+		extras.no_balls += extra_runs
+	elif kind == "bye":
+		extras.byes += extra_runs
+	elif kind == "leg_bye":
+		extras.leg_byes += extra_runs
+	total_extras += extra_runs
 	if not wicket_type.is_empty():
 		batter_line.dismissal = wicket_type
 		if wicket_type != "run_out":
@@ -72,7 +89,7 @@ func record_delivery(batter_name: String, bowler_name: String, batter_runs: int 
 		current_over_legal_balls = 0
 
 func get_snapshot() -> Dictionary:
-	return {"batters": batters.duplicate(true), "bowlers": bowlers.duplicate(true), "overs": overs.duplicate(true), "total_runs": total_runs, "total_wickets": total_wickets, "legal_balls": total_legal_balls, "current_over_runs": current_over_runs, "current_over_wickets": current_over_wickets, "current_over_legal_balls": current_over_legal_balls}
+	return {"batters": batters.duplicate(true), "bowlers": bowlers.duplicate(true), "overs": overs.duplicate(true), "total_runs": total_runs, "total_wickets": total_wickets, "legal_balls": total_legal_balls, "current_over_runs": current_over_runs, "current_over_wickets": current_over_wickets, "current_over_legal_balls": current_over_legal_balls, "total_extras": total_extras, "extras": extras.duplicate(true), "dot_balls": dot_balls}
 
 func get_batting_summary() -> String:
 	var lines: Array[String] = []
