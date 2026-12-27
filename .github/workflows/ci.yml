@@ -28,3 +28,4 @@ jobs:
 
       - name: Run player and ball tests
         run: godot --headless --path . --script res://tests/test_player_and_ball.gd
+\n
