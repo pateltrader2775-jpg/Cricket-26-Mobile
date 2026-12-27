@@ -36,5 +36,7 @@ func _initialize() -> void:
 	fielder.chase_ball(ball)
 	fielder._update_chase(0.016)
 	assert(pickup_events == 1, "Low ball should trigger a ground pickup")
-	print("PASS: fielder interception, high catches, ground pickup and chase reset")
+	fielder.play_pose("throwing")
+	assert(fielder.current_pose == "throwing", "Fielder must support a throw pose")
+	print("PASS: fielder interception, high catches, ground pickup, throw pose and chase reset")
 	quit(0)
