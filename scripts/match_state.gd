@@ -85,8 +85,6 @@ func record_delivery(
 	var strike_runs := completed_runs
 	if kind == EXTRA_NONE or kind == EXTRA_NO_BALL:
 		strike_runs += batter_runs
-	elif kind == EXTRA_WIDE:
-		strike_runs += max(0, extra_runs - 1)
 	if strike_runs % 2 == 1:
 		batting_end = 1 - batting_end
 	if legal_delivery and legal_balls > 0 and legal_balls % 6 == 0:
