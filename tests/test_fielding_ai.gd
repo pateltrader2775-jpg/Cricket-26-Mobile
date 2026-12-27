@@ -44,6 +44,24 @@ func _initialize() -> void:
 	fielder.chase_ball(ball)
 	fielder._update_chase(0.016)
 	assert(pickup_events == 1, "Low ball should trigger a ground pickup")
+	assert(fielder.current_pose == "pickup", "Ground pickup should enter the scoop animation")
+	fielder._apply_pose()
+	var scoop_start: Vector3 = fielder._parts["arm_l"].rotation
+	fielder.pose_elapsed = 0.42
+	fielder._apply_pose()
+	var scoop_finish: Vector3 = fielder._parts["arm_l"].rotation
+	assert(not scoop_start.is_equal_approx(scoop_finish), "Ground scoop arms should animate into the pickup")
+	assert(fielder._parts["rig"].position.y < 0.0, "Ground pickup should lower the fielder into a crouch")
+	fielder.play_pose("diving")
+	fielder._apply_pose()
+	var dive_start: Vector3 = fielder._parts["arm_l"].rotation
+	fielder.pose_elapsed = 0.3
+	fielder._apply_pose()
+	var dive_reach: Vector3 = fielder._parts["arm_l"].rotation
+	assert(not dive_start.is_equal_approx(dive_reach), "Dive arms should animate into the reach")
+	fielder.pose_elapsed = 0.62
+	fielder._apply_pose()
+	assert(fielder._parts["rig"].position.y < 0.0, "Dive should finish in a low landing pose")
 	var keeper = PLAYER_MODEL.new()
 	keeper.is_wicketkeeper = true
 	root.add_child(keeper)
