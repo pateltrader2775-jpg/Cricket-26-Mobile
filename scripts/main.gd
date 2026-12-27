@@ -77,6 +77,8 @@ func _create_wickets() -> void:
 	bowler_wicket.wicket_broken.connect(_on_wicket_broken.bind(bowler_wicket))
 
 func _on_wicket_broken(wicket: CricketWicket) -> void:
+	if wicket != batter_wicket:
+		return
 	if not delivery_live or shot_outcome_resolved or match_state.innings_over:
 		return
 	shot_outcome_resolved = true
@@ -164,6 +166,8 @@ func _on_shot_type_pressed() -> void:
 func _on_bowl_pressed() -> void:
 	if delivery_live or match_state.innings_over:
 		return
+	if is_instance_valid(batter_wicket):
+		batter_wicket.reset_wicket()
 	if active_ball != null:
 		active_ball.queue_free()
 	active_ball = BALL_SCENE.instantiate() as CricketBall
