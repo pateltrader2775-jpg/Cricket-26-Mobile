@@ -55,6 +55,8 @@ var bowler_runup_elapsed := 0.0
 var bowler_runup_start := Vector3(0.0, 0.0, -7.0)
 var bowler_runup_end := Vector3(0.0, 0.0, -6.45)
 var pending_bowling_profile: Dictionary = {}
+var first_innings_total := 0
+var innings_button: Button
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -227,13 +229,16 @@ func _add_gameplay_controls() -> void:
 	_add_button(controls, "SHOT", _on_shot_pressed)
 	_add_button(controls, "DIVE", _on_dive_pressed)
 	_add_button(controls, "CAMERA", _on_camera_pressed)
+	innings_button = _add_button(controls, "NEXT INNINGS", _on_next_innings_pressed)
+	innings_button.visible = false
 
-func _add_button(parent: Node, label: String, callback: Callable) -> void:
+func _add_button(parent: Node, label: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = label
 	button.custom_minimum_size = Vector2(104, 60)
 	button.pressed.connect(callback)
 	parent.add_child(button)
+	return button
 
 func _on_shot_type_pressed() -> void:
 	batting_shot_index = (batting_shot_index + 1) % BATTING_SHOT.get_profiles().size()
@@ -467,4 +472,37 @@ func _on_score_changed(runs: int, wickets: int, balls: int) -> void:
 	score_label.text = "%d/%d   •   %d.%d overs" % [runs, wickets, int(balls / 6), balls % 6]
 
 func _on_innings_complete() -> void:
-	info_label.text = "Innings complete. Restart the scene to play again."
+	if match_state.innings_number == 1:
+		first_innings_total = match_state.runs
+		innings_button.visible = true
+		info_label.text = "First innings complete: %d. Tap NEXT INNINGS to chase %d." % [first_innings_total, first_innings_total + 1]
+	else:
+		innings_button.visible = false
+		info_label.text = "MATCH OVER — %s. Final score %s." % [match_state.get_result_text(), match_state.get_score_text()]
+
+func _on_next_innings_pressed() -> void:
+	if match_state.innings_number != 1 or not match_state.innings_over:
+		return
+	if not match_state.begin_second_innings(first_innings_total + 1):
+		return
+	innings_button.visible = false
+	var old_batter_color := batter.team_color
+	var old_batter_trim := batter.trim_color
+	batter.set_team_colors(Color(0.72, 0.12, 0.1), Color(0.95, 0.82, 0.25))
+	bowler.set_team_colors(old_batter_color, old_batter_trim)
+	for fielder in fielders:
+		fielder.set_team_colors(old_batter_color, old_batter_trim)
+	if is_instance_valid(active_ball):
+		active_ball.queue_free()
+	active_ball = null
+	delivery_live = false
+	hit_registered = false
+	shot_outcome_resolved = false
+	pending_shot_runs = 0
+	run_system.reset()
+	batter.position = Vector3(0.0, 0.0, 2.1)
+	bowler.position = Vector3(0.0, 0.0, -7.0)
+	batter.play_pose("idle")
+	bowler.play_pose("idle")
+	_on_score_changed(match_state.runs, match_state.wickets, match_state.legal_balls)
+	info_label.text = "Second innings — target %d. Bowl to start the chase." % match_state.target_runs
