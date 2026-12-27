@@ -11,6 +11,7 @@ const SHOT_TIMING = preload("res://scripts/shot_timing.gd")
 const SHOT_PLACEMENT = preload("res://scripts/shot_placement.gd")
 const BOWLING_RUNUP = preload("res://scripts/bowling_runup.gd")
 const TEAM_ROSTER = preload("res://scripts/team_roster.gd")
+const SCORECARD_SCRIPT = preload("res://scripts/scorecard.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -78,12 +79,18 @@ var last_batting_selection := 0
 var last_bowling_selection := 1
 var first_innings_total := 0
 var innings_button: Button
+var scorecard = SCORECARD_SCRIPT.new()
+var first_innings_scorecard: Dictionary = {}
+var scorecard_dialog: AcceptDialog
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
 	match_state.innings_complete.connect(_on_innings_complete)
 	$HUD/Controls/RunButton.pressed.connect(_on_run_pressed)
 	_add_gameplay_controls()
+	scorecard_dialog = AcceptDialog.new()
+	scorecard_dialog.title = "Match scorecard"
+	$HUD.add_child(scorecard_dialog)
 	_load_custom_teams()
 	_add_team_selectors()
 	_create_pitch_collision()
@@ -159,6 +166,7 @@ func _on_wicket_broken(wicket: CricketWicket) -> void:
 		pending_shot_runs = 0
 		var completed_before_run_out: int = run_system.completed_runs
 		run_system.finish()
+		_record_scorecard_delivery(0, "none", 0, true, "run_out", completed_before_run_out)
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, completed_before_run_out, true, "run_out")
 		throw_target_wicket = null
 		info_label.text = "RUN OUT! The fielder's throw hit the stumps."
@@ -175,6 +183,7 @@ func _on_wicket_broken(wicket: CricketWicket) -> void:
 	if is_instance_valid(active_fielder):
 		active_fielder.stop_chasing()
 	active_fielder = null
+	_record_scorecard_delivery(0, "none", 0, true, "bowled")
 	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "bowled")
 	info_label.text = "BOWLED! The ball broke the wicket."
 	_schedule_ball_cleanup()
@@ -460,6 +469,7 @@ func _add_gameplay_controls() -> void:
 	_add_button(controls, "CAMERA", _on_camera_pressed)
 	innings_button = _add_button(controls, "NEXT INNINGS", _on_next_innings_pressed)
 	innings_button.visible = false
+	_add_button(controls, "SCORECARD", _on_scorecard_pressed)
 
 func _add_button(parent: Node, label: String, callback: Callable) -> Button:
 	var button := Button.new()
@@ -558,6 +568,7 @@ func _on_ball_boundary_crossed(is_six: bool) -> void:
 		active_ball.linear_velocity = Vector3.ZERO
 		active_ball.angular_velocity = Vector3.ZERO
 	var boundary_runs := 6 if is_six else 4
+	_record_scorecard_delivery(boundary_runs)
 	match_state.add_runs(boundary_runs)
 	info_label.text = "SIX! Cleared the boundary." if is_six else "FOUR! Reached the boundary."
 
@@ -595,15 +606,18 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		info_label.text = "DIRECT HIT ATTEMPT! Fielder throws at the far wicket."
 		return
 	shot_outcome_resolved = true
+	var completed_before_pickup: int = run_system.completed_runs
 	if run_system.resolve_fielding_pickup():
 		batter.play_pose("diving")
-		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "run_out")
+		_record_scorecard_delivery(0, "none", 0, true, "run_out", completed_before_pickup)
+		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, completed_before_pickup, true, "run_out")
 		info_label.text = "RUN OUT! Fielder collected the ball before the crease."
 	else:
 		var total_runs: int = max(pending_shot_runs, run_system.completed_runs)
 		if run_system.completed_runs > 0:
 			batter.position.z = -7.0 if run_system.end_index == 1 else 2.1
 		run_system.finish()
+		_record_scorecard_delivery(total_runs)
 		match_state.add_runs(total_runs)
 		batter.play_pose("celebration" if total_runs >= 4 else "running")
 		info_label.text = "Ball fielded. %d runs scored." % total_runs
@@ -619,6 +633,7 @@ func _on_fielder_caught_ball(fielder: Node3D) -> void:
 		active_ball.freeze = true
 		active_ball.linear_velocity = Vector3.ZERO
 		active_ball.angular_velocity = Vector3.ZERO
+	_record_scorecard_delivery(0, "none", 0, true, "caught")
 	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "caught")
 	info_label.text = "CAUGHT! Fielder held the ball cleanly."
 
@@ -627,6 +642,7 @@ func _finish_miss() -> void:
 	bowler_runup_active = false
 	batter.play_pose("idle")
 	# A missed delivery is recorded as a legal dot ball in this prototype.
+	_record_scorecard_delivery(0)
 	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, false, "")
 	_schedule_ball_cleanup()
 
@@ -635,6 +651,7 @@ func _schedule_ball_cleanup() -> void:
 	if pending_shot_runs > 0 and not shot_outcome_resolved:
 		run_system.finish()
 		var total_runs: int = max(pending_shot_runs, run_system.completed_runs)
+		_record_scorecard_delivery(total_runs)
 		match_state.add_runs(total_runs)
 		shot_outcome_resolved = true
 		info_label.text = "%d runs — ball reached the boundary area." % total_runs
@@ -704,6 +721,36 @@ func _on_boundary_pressed() -> void:
 func _on_six_pressed() -> void:
 	match_state.add_runs(6)
 
+func _record_scorecard_delivery(batter_runs: int = 0, extra_type: String = "none", extra_runs: int = 0, legal_ball: bool = true, wicket_type: String = "", completed_runs: int = 0) -> void:
+	if is_instance_valid(batter) and is_instance_valid(bowler):
+		scorecard.record_delivery(batter.name, bowler.name, batter_runs, extra_type, extra_runs, legal_ball, wicket_type, completed_runs)
+
+func _on_scorecard_pressed() -> void:
+	var report := ""
+	if not first_innings_scorecard.is_empty():
+		report += "FIRST INNINGS\\n" + _format_scorecard_snapshot(first_innings_scorecard) + "\\n\\n"
+	report += "CURRENT INNINGS\\n" + _format_scorecard_snapshot(scorecard.get_snapshot())
+	scorecard_dialog.dialog_text = report
+	scorecard_dialog.popup_centered(Vector2i(620, 560))
+
+func _format_scorecard_snapshot(snapshot: Dictionary) -> String:
+	var lines: Array[String] = []
+	lines.append("Team total: %d/%d  (%d.%d overs)" % [snapshot.total_runs, snapshot.total_wickets, int(snapshot.legal_balls / 6), snapshot.legal_balls % 6])
+	lines.append("BATTERS")
+	for player_name in snapshot.batters.keys():
+		var batter_line: Dictionary = snapshot.batters[player_name]
+		lines.append("%s  %d (%d)  4s %d  6s %d  %s" % [player_name, batter_line.runs, batter_line.balls, batter_line.fours, batter_line.sixes, batter_line.dismissal])
+	lines.append("BOWLERS")
+	for player_name in snapshot.bowlers.keys():
+		var bowler_line: Dictionary = snapshot.bowlers[player_name]
+		lines.append("%s  %s  %d runs  %d wickets" % [player_name, bowler_line.overs, bowler_line.runs_conceded, bowler_line.wickets])
+	lines.append("OVERS")
+	for over_line in snapshot.overs:
+		lines.append("Over %d: %d runs, %d wickets" % [over_line.over, over_line.runs, over_line.wickets])
+	if snapshot.current_over_legal_balls > 0:
+		lines.append("Current over: %d runs, %d wickets" % [snapshot.current_over_runs, snapshot.current_over_wickets])
+	return "\\n".join(lines)
+
 func _on_score_changed(runs: int, wickets: int, balls: int) -> void:
 	var target_text := "   •   Target %d" % match_state.target_runs if match_state.innings_number == 2 else ""
 	score_label.text = "%d/%d   •   %d.%d overs%s" % [runs, wickets, int(balls / 6), balls % 6, target_text]
@@ -711,6 +758,7 @@ func _on_score_changed(runs: int, wickets: int, balls: int) -> void:
 func _on_innings_complete() -> void:
 	if match_state.innings_number == 1:
 		first_innings_total = match_state.runs
+		first_innings_scorecard = scorecard.get_snapshot()
 		innings_button.visible = true
 		info_label.text = "First innings complete: %d. Tap NEXT INNINGS to chase %d." % [first_innings_total, first_innings_total + 1]
 	else:
@@ -743,6 +791,7 @@ func _on_next_innings_pressed() -> void:
 		return
 	if not match_state.begin_second_innings(first_innings_total + 1):
 		return
+	scorecard.reset()
 	innings_button.visible = false
 	var previous_batting_team := batting_team_data
 	batting_team_data = bowling_team_data
