@@ -36,5 +36,8 @@ jobs:
       - name: Run between-wickets tests
         run: godot --headless --path . --script res://tests/test_run_between_wickets.gd
 
+      - name: Run bowling variation tests
+        run: godot --headless --path . --script res://tests/test_bowling_delivery.gd
+
       - name: Launch practice scene smoke test
         run: godot --headless --path . --quit-after 5
