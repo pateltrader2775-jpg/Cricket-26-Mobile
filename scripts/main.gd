@@ -24,6 +24,8 @@ var bowler_wicket: Node3D
 var active_fielder: CricketPlayerModel
 var pending_shot_runs := 0
 var shot_outcome_resolved := false
+var run_system = preload("res://scripts/run_between_wickets.gd").new()
+var run_timer := 0.0
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -39,6 +41,16 @@ func _ready() -> void:
 	_on_score_changed(match_state.runs, match_state.wickets, match_state.legal_balls)
 	info_label.text = "BOWL to deliver • SHOT when the ball reaches the batter."
 
+
+func _process(delta: float) -> void:
+	if run_system.running:
+		run_timer -= delta
+		if run_timer <= 0.0:
+			run_system.complete_run()
+			if is_instance_valid(batter):
+				batter.position.z = -7.0 if run_system.end_index == 1 else 2.1
+				batter.play_pose("batting")
+			info_label.text = "Run completed! Total completed: %d. Tap RUN again to turn back." % run_system.completed_runs
 
 func _create_stadium() -> void:
 	var stadium := STADIUM_SCRIPT.new()
@@ -174,15 +186,17 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		return
 	active_fielder = null
 	shot_outcome_resolved = true
+	run_system.finish()
 	var caught := is_instance_valid(active_ball) and active_ball.global_position.y >= 1.35
 	if caught:
 		fielder.play_pose("catching")
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "caught")
 		info_label.text = "CAUGHT! Wicket to the fielding side."
 	else:
-		match_state.add_runs(pending_shot_runs)
-		batter.play_pose("celebration" if pending_shot_runs >= 4 else "running")
-		info_label.text = "Ball fielded. %d runs completed." % pending_shot_runs
+		var total_runs: int = max(pending_shot_runs, run_system.completed_runs)
+		match_state.add_runs(total_runs)
+		batter.play_pose("celebration" if total_runs >= 4 else "running")
+		info_label.text = "Ball fielded. %d runs scored." % total_runs
 
 func _finish_miss() -> void:
 	delivery_live = false
@@ -194,10 +208,14 @@ func _finish_miss() -> void:
 func _schedule_ball_cleanup() -> void:
 	await get_tree().create_timer(2.2).timeout
 	if pending_shot_runs > 0 and not shot_outcome_resolved:
-		match_state.add_runs(pending_shot_runs)
+		run_system.finish()
+		var total_runs: int = max(pending_shot_runs, run_system.completed_runs)
+		match_state.add_runs(total_runs)
 		shot_outcome_resolved = true
-		info_label.text = "%d runs — ball reached the boundary area." % pending_shot_runs
+		info_label.text = "%d runs — ball reached the boundary area." % total_runs
 	pending_shot_runs = 0
+	run_system.reset()
+	run_timer = 0.0
 	if is_instance_valid(active_fielder):
 		active_fielder.stop_chasing()
 	active_fielder = null
@@ -222,7 +240,15 @@ func _update_camera() -> void:
 		camera.rotation_degrees = Vector3(-27, 0, 0)
 
 func _on_run_pressed() -> void:
-	match_state.add_runs(1)
+	if not hit_registered or shot_outcome_resolved or active_ball == null:
+		info_label.text = "Tap RUN after a successful shot to attempt a run."
+		return
+	if run_system.start_run():
+		run_timer = 0.8
+		batter.play_pose("running")
+		info_label.text = "Running between wickets..."
+	else:
+		info_label.text = "Finish the current run before starting another."
 
 func _on_boundary_pressed() -> void:
 	match_state.add_runs(4)
