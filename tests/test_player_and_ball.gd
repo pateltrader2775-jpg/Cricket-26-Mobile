@@ -35,6 +35,7 @@ func _run() -> void:
 	assert(ball.get_node_or_null("CollisionShape3D") != null)
 	ball.bowl(Vector3(0, 0, -18))
 	assert(ball.linear_velocity.z < 0.0)
+	ball.linear_velocity = Vector3.ZERO
 	ball.apply_bat_hit(Vector3.FORWARD, 22.0)
 	assert(ball.linear_velocity.length() > 20.0 and ball.linear_velocity.length() < 24.0)
 
