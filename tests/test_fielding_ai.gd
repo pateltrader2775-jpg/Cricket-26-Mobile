@@ -85,6 +85,20 @@ func _initialize() -> void:
 	var drive_finish: Vector3 = fielder._parts["arm_l"].rotation
 	assert(not drive_start.is_equal_approx(drive_finish), "Front-foot drive must animate into its follow-through")
 	assert(not is_zero_approx(fielder._parts["rig"].rotation.y), "Front-foot drive should rotate the torso through the shot")
+	fielder.play_pose("bowling")
+	assert(fielder.pose_elapsed == 0.0, "Bowling action must reset its animation timer")
+	fielder._apply_pose()
+	var bowling_gather: Vector3 = fielder._parts["arm_r"].rotation
+	fielder.pose_elapsed = 0.52
+	fielder._apply_pose()
+	var bowling_release: Vector3 = fielder._parts["arm_r"].rotation
+	assert(not bowling_gather.is_equal_approx(bowling_release), "Bowler arm must move from gather into release")
+	assert(not is_zero_approx(fielder._parts["rig"].rotation.y), "Bowling delivery should rotate the torso")
+	fielder.pose_elapsed = 1.2
+	fielder._apply_pose()
+	var bowling_finish: Vector3 = fielder._parts["arm_r"].rotation
+	assert(not bowling_release.is_equal_approx(bowling_finish), "Bowling arm must continue into follow-through")
+
 	fielder.play_pose("throwing")
 	assert(fielder.current_pose == "throwing", "Fielder must support a throw pose")
 	assert(fielder.pose_elapsed == 0.0, "A new pose must reset its animation timer")
