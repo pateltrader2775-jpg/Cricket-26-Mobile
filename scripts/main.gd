@@ -728,8 +728,8 @@ func _record_scorecard_delivery(batter_runs: int = 0, extra_type: String = "none
 func _on_scorecard_pressed() -> void:
 	var report := ""
 	if not first_innings_scorecard.is_empty():
-		report += "FIRST INNINGS\\n" + _format_scorecard_snapshot(first_innings_scorecard) + "\\n\\n"
-	report += "CURRENT INNINGS\\n" + _format_scorecard_snapshot(scorecard.get_snapshot())
+		report += "FIRST INNINGS\n" + _format_scorecard_snapshot(first_innings_scorecard) + "\n\n"
+	report += "CURRENT INNINGS\n" + _format_scorecard_snapshot(scorecard.get_snapshot())
 	scorecard_dialog.dialog_text = report
 	scorecard_dialog.popup_centered(Vector2i(620, 560))
 
@@ -749,7 +749,7 @@ func _format_scorecard_snapshot(snapshot: Dictionary) -> String:
 		lines.append("Over %d: %d runs, %d wickets" % [over_line.over, over_line.runs, over_line.wickets])
 	if snapshot.current_over_legal_balls > 0:
 		lines.append("Current over: %d runs, %d wickets" % [snapshot.current_over_runs, snapshot.current_over_wickets])
-	return "\\n".join(lines)
+	return "\n".join(lines)
 
 func _on_score_changed(runs: int, wickets: int, balls: int) -> void:
 	var target_text := "   •   Target %d" % match_state.target_runs if match_state.innings_number == 2 else ""
