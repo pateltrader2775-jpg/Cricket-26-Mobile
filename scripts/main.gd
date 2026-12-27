@@ -410,6 +410,8 @@ func _schedule_ball_cleanup() -> void:
 	active_ball = null
 	ball_is_being_thrown = false
 	throw_resolution_timer = 0.0
+	throw_release_timer = 0.0
+	throw_release_pending = false
 	throw_target_wicket = null
 	batter.play_pose("idle")
 	bowler.play_pose("idle")
