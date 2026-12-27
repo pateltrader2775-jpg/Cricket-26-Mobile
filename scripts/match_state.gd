@@ -92,7 +92,7 @@ func add_runs(value: int, legal_delivery: bool = true) -> bool:
 	if value < 0:
 		return false
 	return record_delivery(value, EXTRA_NONE if legal_delivery else EXTRA_NO_BALL,
-		0 if legal_delivery else 1, value)
+		0 if legal_delivery else 1, 0)
 
 func add_wicket(legal_delivery: bool = true) -> bool:
 	return record_delivery(0, EXTRA_NONE if legal_delivery else EXTRA_NO_BALL,
