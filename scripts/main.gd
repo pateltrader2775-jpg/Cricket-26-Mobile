@@ -12,6 +12,7 @@ const SHOT_PLACEMENT = preload("res://scripts/shot_placement.gd")
 const BOWLING_RUNUP = preload("res://scripts/bowling_runup.gd")
 const TEAM_ROSTER = preload("res://scripts/team_roster.gd")
 const SCORECARD_SCRIPT = preload("res://scripts/scorecard.gd")
+const BOWLING_ROTATION = preload("res://scripts/bowling_rotation.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -60,6 +61,9 @@ var batting_team_data: Dictionary = {}
 var bowling_team_data: Dictionary = {}
 var batter_stats: Dictionary = {}
 var bowler_stats: Dictionary = {}
+var bowler_roster_indices: Array[int] = [6, 7, 8, 9, 10]
+var bowler_over_counts: Dictionary = {}
+var current_bowler_roster_index := 6
 var batting_roster_index := 0
 var wicket_fell_this_delivery := false
 var batting_team_id := "coastal_comets"
@@ -249,7 +253,8 @@ func _create_players() -> void:
 	batting_team_data = _get_team_data(batting_team_id)
 	bowling_team_data = _get_team_data(bowling_team_id)
 	var batter_data: Dictionary = batting_team_data.roster[0]
-	var bowler_data: Dictionary = bowling_team_data.roster[6]
+	var bowler_data: Dictionary = bowling_team_data.roster[current_bowler_roster_index]
+	bowler_over_counts.clear()
 	batter_stats = batter_data
 	bowler_stats = bowler_data
 	batter = PLAYER_SCENE.instantiate() as CricketPlayerModel
@@ -652,6 +657,23 @@ func _finish_miss() -> void:
 	_record_scorecard_delivery(0)
 	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, false, "")
 	_schedule_ball_cleanup()
+
+func _advance_bowler_after_over() -> void:
+	if match_state.innings_over or match_state.legal_balls == 0 or match_state.legal_balls % 6 != 0:
+		return
+	bowler_over_counts = BOWLING_ROTATION.record_completed_over(bowler_over_counts, current_bowler_roster_index)
+	var quota := BOWLING_ROTATION.get_max_overs_per_bowler(match_state.overs_limit, bowler_roster_indices.size())
+	var next_index: int = BOWLING_ROTATION.select_next_bowler(bowler_roster_indices, bowler_over_counts, current_bowler_roster_index, quota)
+	if next_index < 0:
+		info_label.text = "Bowling quota reached — no eligible bowler remains."
+		return
+	current_bowler_roster_index = next_index
+	_configure_player(bowler, bowling_team_data.roster[current_bowler_roster_index], bowling_team_data, false)
+	bowler.position = Vector3(0.0, 0.0, -7.0)
+	bowler.rotation_degrees.y = 180.0
+	bowler.play_pose("idle")
+	info_label.text = "Over complete. %s takes the next over." % bowler.name
+
 
 func _sync_batter_to_striker_end() -> void:
 	if not is_instance_valid(batter):
