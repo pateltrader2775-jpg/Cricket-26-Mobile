@@ -18,5 +18,23 @@ func _initialize() -> void:
 	assert(fielder.global_position.x <= fielder.fielding_bounds.x)
 	fielder.stop_chasing()
 	assert(fielder.chase_target == null)
-	print("PASS: fielder interception movement and chase reset")
+
+	var catch_events := 0
+	fielder.ball_caught.connect(func(_who: Node3D): catch_events += 1)
+	fielder.global_position = Vector3(2.0, 0.0, 2.0)
+	ball.global_position = Vector3(2.2, 2.1, 2.0)
+	ball.linear_velocity = Vector3.ZERO
+	fielder.chase_ball(ball)
+	fielder._update_chase(0.016)
+	assert(catch_events == 1, "Reachable high ball should trigger a clean catch")
+	assert(fielder.current_pose == "catching")
+
+	var pickup_events := 0
+	fielder.ball_collected.connect(func(_who: Node3D): pickup_events += 1)
+	ball.global_position = Vector3(2.2, 0.25, 2.0)
+	fielder.global_position = Vector3(2.0, 0.0, 2.0)
+	fielder.chase_ball(ball)
+	fielder._update_chase(0.016)
+	assert(pickup_events == 1, "Low ball should trigger a ground pickup")
+	print("PASS: fielder interception, high catches, ground pickup and chase reset")
 	quit(0)
