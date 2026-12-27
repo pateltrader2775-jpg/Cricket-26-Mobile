@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player_model.tscn")
 const BALL_SCENE: PackedScene = preload("res://scenes/cricket_ball.tscn")
+const SHOT_RESOLVER = preload("res://scripts/cricket_shot.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -70,7 +71,7 @@ func _add_button(parent: Node, label: String, callback: Callable) -> void:
 	parent.add_child(button)
 
 func _on_bowl_pressed() -> void:
-	if delivery_live or match_state.innings_finished:
+	if delivery_live or match_state.innings_over:
 		return
 	if active_ball != null:
 		active_ball.queue_free()
@@ -98,7 +99,7 @@ func _on_shot_pressed() -> void:
 	hit_registered = true
 	var shot_direction := Vector3(randf_range(-0.35, 0.35), 0.42, 1.0).normalized()
 	active_ball.apply_bat_hit(shot_direction, shot_power)
-	var runs := CricketShot.resolve_runs(shot_power)
+	var runs := SHOT_RESOLVER.resolve_runs(shot_power)
 	match_state.add_runs(runs)
 	batter.play_pose("celebration" if runs >= 4 else "running")
 	info_label.text = "Timed contact! %d runs." % runs
