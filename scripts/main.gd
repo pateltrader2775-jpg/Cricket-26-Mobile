@@ -8,6 +8,7 @@ const STADIUM_SCRIPT = preload("res://scripts/stadium.gd")
 const BOWLING_DELIVERY = preload("res://scripts/bowling_delivery.gd")
 const BATTING_SHOT = preload("res://scripts/batting_shot.gd")
 const SHOT_TIMING = preload("res://scripts/shot_timing.gd")
+const SHOT_PLACEMENT = preload("res://scripts/shot_placement.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -182,12 +183,13 @@ func _on_shot_pressed() -> void:
 	var shot_profile: Dictionary = BATTING_SHOT.get_profile(batting_shot_index)
 	var shot_direction: Vector3 = BATTING_SHOT.get_direction(shot_profile)
 	var effective_power: float = shot_profile.power * timing.multiplier
+	var placement: Dictionary = SHOT_PLACEMENT.classify(shot_direction, shot_profile.name == "LOFTED DRIVE")
 	active_ball.apply_bat_hit(shot_direction, effective_power)
 	pending_shot_runs = SHOT_RESOLVER.resolve_runs(effective_power)
 	shot_outcome_resolved = false
 	_send_nearest_fielder_to_ball()
 	batter.play_pose(shot_profile.pose)
-	info_label.text = "%s timing! %s — %s side." % [timing.grade, shot_profile.name, shot_profile.direction]
+	info_label.text = "%s timing • %s • %s zone." % [timing.grade, shot_profile.name, placement.zone]
 	delivery_live = false
 	_schedule_ball_cleanup()
 
