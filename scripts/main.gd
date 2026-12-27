@@ -23,8 +23,8 @@ var shot_power := 22.0
 var delivery_live := false
 var hit_registered := false
 var fielders: Array[CricketPlayerModel] = []
-var batter_wicket: Node3D
-var bowler_wicket: Node3D
+var batter_wicket: CricketWicket
+var bowler_wicket: CricketWicket
 var active_fielder: CricketPlayerModel
 var pending_shot_runs := 0
 var shot_outcome_resolved := false
@@ -65,18 +65,18 @@ func _create_stadium() -> void:
 	add_child(stadium)
 
 func _create_wickets() -> void:
-	batter_wicket = WICKET_SCENE.instantiate()
+	batter_wicket = WICKET_SCENE.instantiate() as CricketWicket
 	batter_wicket.name = "BatterWicket"
 	batter_wicket.position = Vector3(0, 0, 3.25)
 	add_child(batter_wicket)
 	batter_wicket.wicket_broken.connect(_on_wicket_broken.bind(batter_wicket))
-	bowler_wicket = WICKET_SCENE.instantiate()
+	bowler_wicket = WICKET_SCENE.instantiate() as CricketWicket
 	bowler_wicket.name = "BowlerWicket"
 	bowler_wicket.position = Vector3(0, 0, -8.15)
 	add_child(bowler_wicket)
 	bowler_wicket.wicket_broken.connect(_on_wicket_broken.bind(bowler_wicket))
 
-func _on_wicket_broken(wicket: Node3D) -> void:
+func _on_wicket_broken(wicket: CricketWicket) -> void:
 	if not delivery_live or shot_outcome_resolved or match_state.innings_over:
 		return
 	shot_outcome_resolved = true
