@@ -1,0 +1,32 @@
+extends SceneTree
+
+const SCORECARD = preload("res://scripts/scorecard.gd")
+
+func _initialize() -> void:
+	var card = SCORECARD.new()
+	card.record_delivery("Aarav Sen", "Zayan Mirza", 4)
+	assert(card.total_runs == 4 and card.total_legal_balls == 1)
+	assert(card.batters["Aarav Sen"].runs == 4)
+	assert(card.batters["Aarav Sen"].balls == 1 and card.batters["Aarav Sen"].fours == 1)
+	assert(card.bowlers["Zayan Mirza"].runs_conceded == 4)
+	card.record_delivery("Aarav Sen", "Zayan Mirza", 0, "wide", 1, false)
+	assert(card.total_runs == 5 and card.total_legal_balls == 1)
+	assert(card.batters["Aarav Sen"].balls == 1, "Wide should not count as a batter ball faced")
+	assert(card.bowlers["Zayan Mirza"].runs_conceded == 5)
+	card.record_delivery("Aarav Sen", "Zayan Mirza", 1, "no_ball", 1, false)
+	assert(card.batters["Aarav Sen"].balls == 2)
+	assert(card.total_runs == 7 and card.total_legal_balls == 1)
+	card.record_delivery("Aarav Sen", "Zayan Mirza", 0, "bye", 2, true, "", 2)
+	assert(card.total_runs == 9 and card.bowlers["Zayan Mirza"].runs_conceded == 6)
+	card.record_delivery("Aarav Sen", "Zayan Mirza", 0, "none", 0, true, "run_out", 1)
+	assert(card.total_runs == 10 and card.total_wickets == 1)
+	assert(card.bowlers["Zayan Mirza"].wickets == 0, "Run out should not be credited to bowler")
+	for i in range(3):
+		card.record_delivery("Aarav Sen", "Zayan Mirza", 0)
+	assert(card.overs.size() == 1 and card.overs[0].over == 1)
+	var snapshot := card.get_snapshot()
+	card.reset()
+	assert(card.total_runs == 0 and card.batters.is_empty())
+	assert(snapshot.total_runs == 13, "Snapshot should remain independent after reset")
+	print("PASS: innings batting, bowling, extras, wickets, over summaries and scorecard snapshots")
+	quit(0)
