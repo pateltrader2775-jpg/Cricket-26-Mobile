@@ -33,7 +33,7 @@ func reset_innings() -> void:
 	score_changed.emit(runs, wickets, legal_balls)
 
 func start_chase(target: int) -> bool:
-	if target <= 0 or legal_balls != 0 or runs != 0 or wickets != 0 or innings_over:
+	if target <= 0 or legal_balls != 0 or runs != 0 or wickets != 0 or innings_over or target_runs != 0:
 		return false
 	target_runs = target
 	return true
