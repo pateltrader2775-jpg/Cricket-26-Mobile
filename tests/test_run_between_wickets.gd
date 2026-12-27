@@ -6,8 +6,9 @@ func _initialize() -> void:
 	_test_run_and_strike_rotation()
 	_test_run_out_before_crease()
 	_test_dive_safe_arrival()
+	_test_throw_target_alternates()
 	_test_idle_pickup_and_reset()
-	print("PASS: running, run-out, and dive state tests")
+	print("PASS: running, run-out, dive, and alternating throw-target tests")
 	quit(0)
 
 func _test_run_and_strike_rotation() -> void:
@@ -36,6 +37,17 @@ func _test_dive_safe_arrival() -> void:
 	assert(not runs.running)
 	assert(runs.completed_runs == 1)
 	assert(runs.end_index == 1)
+
+
+func _test_throw_target_alternates() -> void:
+	var runs = RunSystem.new()
+	assert(not runs.throw_target_is_batter_end()) # First run targets bowler end.
+	assert(runs.start_run())
+	assert(runs.complete_run())
+	assert(runs.throw_target_is_batter_end()) # Return run targets batter end.
+	assert(runs.start_run())
+	assert(runs.complete_run())
+	assert(not runs.throw_target_is_batter_end()) # Next run alternates again.
 
 func _test_idle_pickup_and_reset() -> void:
 	var runs = RunSystem.new()
