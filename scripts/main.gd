@@ -224,6 +224,10 @@ func _on_ball_boundary_crossed(is_six: bool) -> void:
 	if is_instance_valid(active_fielder):
 		active_fielder.stop_chasing()
 	active_fielder = null
+	if is_instance_valid(active_ball):
+		active_ball.freeze = true
+		active_ball.linear_velocity = Vector3.ZERO
+		active_ball.angular_velocity = Vector3.ZERO
 	var boundary_runs := 6 if is_six else 4
 	match_state.add_runs(boundary_runs)
 	info_label.text = "SIX! Cleared the boundary." if is_six else "FOUR! Reached the boundary."
