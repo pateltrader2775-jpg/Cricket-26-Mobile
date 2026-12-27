@@ -6,6 +6,7 @@ class_name CricketPlayerModel
 @export var skin_color := Color(0.72, 0.48, 0.34)
 @export var helmet_color := Color(0.06, 0.08, 0.12)
 @export var show_bat := true
+@export_range(0, 99, 1) var jersey_number := 7
 @export var is_wicketkeeper := false
 
 signal ball_collected(fielder: Node3D)
@@ -162,6 +163,10 @@ func _build_player() -> void:
 
 	_add_box(root, "ChestStripe", Vector3(0, 1.61, 0.145), Vector3(0.48, 0.055, 0.025), "trim")
 	_add_box(root, "WaistBand", Vector3(0, 1.13, 0), Vector3(0.43, 0.1, 0.29), "trim")
+	_add_jersey_number(root, "FrontJerseyNumber", Vector3(0.0, 1.48, 0.292), 0.0028, 36, false)
+	_add_jersey_number(root, "BackJerseyNumber", Vector3(0.0, 1.52, -0.292), 0.0032, 48, true)
+	_add_box(arm_l, "SleeveCuff", Vector3(0, -0.39, 0), Vector3(0.155, 0.065, 0.155), "trim")
+	_add_box(arm_r, "SleeveCuff", Vector3(0, -0.39, 0), Vector3(0.155, 0.065, 0.155), "trim")
 
 	if show_bat:
 		var bat := Node3D.new()
@@ -171,6 +176,20 @@ func _build_player() -> void:
 		_add_box(bat, "Blade", Vector3(0, -0.26, 0), Vector3(0.12, 0.56, 0.055), "bat")
 		_add_box(bat, "Handle", Vector3(0, 0.12, 0), Vector3(0.055, 0.24, 0.055), "rubber")
 		_parts["bat"] = bat
+
+func _add_jersey_number(parent: Node3D, part_name: String, at: Vector3, pixel_scale: float, size: int, face_backwards: bool) -> void:
+	var number := Label3D.new()
+	number.name = part_name
+	number.text = str(jersey_number)
+	number.position = at
+	number.pixel_size = pixel_scale
+	number.font_size = size
+	number.modulate = trim_color
+	number.outline_size = 8
+	number.outline_modulate = helmet_color
+	if face_backwards:
+		number.rotation.y = PI
+	parent.add_child(number)
 
 func _make_pivot(parent: Node3D, part_name: String, at: Vector3) -> Node3D:
 	var pivot := Node3D.new()
