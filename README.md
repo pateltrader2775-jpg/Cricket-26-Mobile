@@ -30,3 +30,7 @@ Only original or properly licensed assets may be added. Do not add protected pla
 
 ## Latest fielding work
 Fielder movement now predicts a short lead from ball velocity, slows near the pickup point, stays inside fielding bounds, and supports a configurable pickup radius. This is still prototype AI; catches, throws, and boundary-stop logic remain future work.
+
+
+## Fielding, catches, and boundary outcomes
+Fielders distinguish a reachable airborne catch from a low ground pickup, using configurable catch height and reach thresholds. A successful catch stops the ball and records a caught dismissal. Boundary classification now tracks whether the ball bounced before crossing: an airborne first crossing is six, while a ball that has bounced is four even if it rises again. Ball motion is stopped after boundary scoring. These checks are covered by headless test cases; full fielding animations, rope-contact precision, and edge-case cricket laws remain in development.
