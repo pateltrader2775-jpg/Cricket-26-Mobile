@@ -53,7 +53,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if run_system.running:
+	if run_system.running and not ball_is_being_thrown:
 		run_timer -= delta
 		if run_timer <= 0.0:
 			run_system.complete_run()
