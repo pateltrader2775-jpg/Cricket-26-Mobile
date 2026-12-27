@@ -94,7 +94,8 @@ func set_team_colors(primary: Color, secondary: Color) -> void:
 
 func _rebuild() -> void:
 	for child in get_children():
-		child.queue_free()
+		remove_child(child)
+		child.free()
 	_parts.clear()
 	_build_materials()
 	_build_player()
