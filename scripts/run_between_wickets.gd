@@ -54,3 +54,8 @@ func reset() -> void:
 	running = false
 	diving = false
 	end_index = 0
+
+# Smooth, deterministic batter travel between the two creases.
+static func get_run_position(start: Vector3, finish: Vector3, elapsed: float, duration: float) -> Vector3:
+	var progress := clampf(elapsed / maxf(duration, 0.001), 0.0, 1.0)
+	return start.lerp(finish, smoothstep(0.0, 1.0, progress))
