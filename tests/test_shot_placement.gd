@@ -1,0 +1,13 @@
+extends SceneTree
+
+func _initialize() -> void:
+	var straight := ShotPlacement.classify(Vector3(0.05, 0.2, -1.0))
+	var point := ShotPlacement.classify(Vector3(1.0, 0.1, -0.1))
+	var leg := ShotPlacement.classify(Vector3(-1.0, 0.2, 0.1))
+	var loft := ShotPlacement.classify(Vector3(0.1, 0.8, -1.0), true)
+	assert(straight.zone == "STRAIGHT")
+	assert(point.zone == "POINT" and point.side == "OFF SIDE")
+	assert(leg.zone == "SQUARE LEG" and leg.side == "LEG SIDE")
+	assert(loft.lofted)
+	print("PASS: shot placement zones and loft flag")
+	quit(0)
