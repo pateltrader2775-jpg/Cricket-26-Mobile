@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/cricket_ball.gd" id="1"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_ball"]
+radius = 0.036
+height = 0.072
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_ball"]
+bounce = 0.72
+friction = 0.35
+
+[node name="CricketBall" type="RigidBody3D"]
+mass = 0.156
+physics_material_override = SubResource("PhysicsMaterial_ball")
+script = ExtResource("1")
+
+[node name="Visual" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_ball")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SphereShape3D.new()
