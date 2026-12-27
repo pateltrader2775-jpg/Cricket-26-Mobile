@@ -69,10 +69,26 @@ func _create_wickets() -> void:
 	batter_wicket.name = "BatterWicket"
 	batter_wicket.position = Vector3(0, 0, 3.25)
 	add_child(batter_wicket)
+	batter_wicket.wicket_broken.connect(_on_wicket_broken.bind(batter_wicket))
 	bowler_wicket = WICKET_SCENE.instantiate()
 	bowler_wicket.name = "BowlerWicket"
 	bowler_wicket.position = Vector3(0, 0, -8.15)
 	add_child(bowler_wicket)
+	bowler_wicket.wicket_broken.connect(_on_wicket_broken.bind(bowler_wicket))
+
+func _on_wicket_broken(wicket: Node3D) -> void:
+	if not delivery_live or shot_outcome_resolved or match_state.innings_over:
+		return
+	shot_outcome_resolved = true
+	delivery_live = false
+	pending_shot_runs = 0
+	run_system.finish()
+	if is_instance_valid(active_fielder):
+		active_fielder.stop_chasing()
+	active_fielder = null
+	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "bowled")
+	info_label.text = "BOWLED! The ball broke the wicket."
+	_schedule_ball_cleanup()
 
 func _create_fielders() -> void:
 	var positions := [
