@@ -33,6 +33,8 @@ var run_timer := 0.0
 var bowling_type_index := 0
 var batting_shot_index := 0
 var contact_window := 1.45
+var ball_is_being_thrown := false
+@export var fielder_throw_speed := 24.0
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -78,6 +80,15 @@ func _create_wickets() -> void:
 
 func _on_wicket_broken(wicket: CricketWicket) -> void:
 	if wicket != batter_wicket:
+		return
+	if ball_is_being_thrown and run_system.running and not match_state.innings_over:
+		ball_is_being_thrown = false
+		shot_outcome_resolved = true
+		pending_shot_runs = 0
+		run_system.finish()
+		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "run_out")
+		info_label.text = "RUN OUT! The fielder's throw hit the stumps."
+		_schedule_ball_cleanup()
 		return
 	if not delivery_live or shot_outcome_resolved or match_state.innings_over:
 		return
@@ -182,6 +193,7 @@ func _on_bowl_pressed() -> void:
 	bowler.play_pose("bowling")
 	batter.play_pose("batting")
 	delivery_live = true
+	ball_is_being_thrown = false
 	hit_registered = false
 	info_label.text = "%s delivery — time your shot!" % profile.name
 
@@ -249,6 +261,16 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 	if fielder != active_fielder or shot_outcome_resolved:
 		return
 	active_fielder = null
+	if run_system.running and is_instance_valid(active_ball):
+		var target := batter_wicket.global_position + Vector3(0.0, 0.85, 0.0)
+		var throw_direction := (target - active_ball.global_position).normalized()
+		active_ball.freeze = false
+		active_ball.linear_velocity = throw_direction * fielder_throw_speed
+		active_ball.angular_velocity = Vector3.ZERO
+		ball_is_being_thrown = true
+		fielder.play_pose("throwing")
+		info_label.text = "DIRECT HIT ATTEMPT! Fielder throws at the striker's stumps."
+		return
 	shot_outcome_resolved = true
 	if run_system.resolve_fielding_pickup():
 		batter.play_pose("diving")
@@ -301,6 +323,7 @@ func _schedule_ball_cleanup() -> void:
 	if is_instance_valid(active_ball):
 		active_ball.queue_free()
 	active_ball = null
+	ball_is_being_thrown = false
 	batter.play_pose("idle")
 	bowler.play_pose("idle")
 
