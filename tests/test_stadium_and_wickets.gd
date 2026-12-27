@@ -1,6 +1,9 @@
 extends SceneTree
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
 	var stadium_script = load("res://scripts/stadium.gd")
 	assert(stadium_script != null)
 	var stadium = stadium_script.new()
