@@ -51,7 +51,7 @@ func _update_chase(delta: float) -> void:
 		look_at(global_position + step, Vector3.UP)
 
 func play_pose(pose_name: String) -> void:
-	if ["idle", "batting", "bowling", "running", "celebration", "catching", "diving"].has(pose_name):
+	if ["idle", "batting", "bowling", "running", "celebration", "catching", "diving", "front_foot", "back_foot", "defensive", "lofted"].has(pose_name):
 		current_pose = pose_name
 
 func set_team_colors(primary: Color, secondary: Color) -> void:
@@ -188,6 +188,26 @@ func _apply_pose() -> void:
 			right_arm.rotation.z = 0.35
 			left_leg.rotation.x = -0.12
 			right_leg.rotation.x = 0.12
+		"front_foot":
+			left_arm.rotation = Vector3(-1.05, 0.0, -0.45)
+			right_arm.rotation = Vector3(-1.35, 0.0, 0.5)
+			left_leg.rotation = Vector3(-0.55, 0.0, 0.0)
+			right_leg.rotation = Vector3(0.28, 0.0, 0.0)
+		"back_foot":
+			left_arm.rotation = Vector3(-1.35, 0.0, -0.55)
+			right_arm.rotation = Vector3(-1.05, 0.0, 0.55)
+			left_leg.rotation = Vector3(0.3, 0.0, 0.0)
+			right_leg.rotation = Vector3(-0.5, 0.0, 0.0)
+		"defensive":
+			left_arm.rotation = Vector3(-0.65, 0.0, -0.25)
+			right_arm.rotation = Vector3(-0.7, 0.0, 0.25)
+			left_leg.rotation = Vector3(-0.08, 0.0, 0.0)
+			right_leg.rotation = Vector3(0.08, 0.0, 0.0)
+		"lofted":
+			left_arm.rotation = Vector3(-2.0, 0.0, -0.5)
+			right_arm.rotation = Vector3(-2.2, 0.0, 0.5)
+			left_leg.rotation = Vector3(-0.25, 0.0, 0.0)
+			right_leg.rotation = Vector3(0.2, 0.0, 0.0)
 		"bowling":
 			left_arm.rotation.x = -1.2
 			right_arm.rotation.x = 1.35
