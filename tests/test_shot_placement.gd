@@ -1,7 +1,9 @@
 extends SceneTree
 
+const SHOT_PLACEMENT = preload("res://scripts/shot_placement.gd")
+
 func _initialize() -> void:
-	var straight := ShotPlacement.classify(Vector3(0.05, 0.2, -1.0))
+	var straight := SHOT_PLACEMENT.classify(Vector3(0.05, 0.2, -1.0))
 	var point := ShotPlacement.classify(Vector3(1.0, 0.1, -0.1))
 	var leg := ShotPlacement.classify(Vector3(-1.0, 0.2, 0.1))
 	var loft := ShotPlacement.classify(Vector3(0.1, 0.8, -1.0), true)
