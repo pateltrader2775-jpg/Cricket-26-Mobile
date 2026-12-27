@@ -279,6 +279,10 @@ func _add_team_selectors() -> void:
 	bowling_team_select.item_selected.connect(_on_bowling_team_selected)
 
 func _on_batting_team_selected(index: int) -> void:
+	if match_state.legal_balls > 0 or match_state.runs > 0 or match_state.wickets > 0 or match_state.innings_number > 1:
+		batting_team_select.select(last_batting_selection)
+		info_label.text = "Teams are locked after the first delivery."
+		return
 	var selected_id: String = str(batting_team_select.get_item_metadata(index))
 	if selected_id == bowling_team_id:
 		batting_team_select.select(last_batting_selection)
@@ -289,6 +293,10 @@ func _on_batting_team_selected(index: int) -> void:
 	_refresh_team_rosters()
 
 func _on_bowling_team_selected(index: int) -> void:
+	if match_state.legal_balls > 0 or match_state.runs > 0 or match_state.wickets > 0 or match_state.innings_number > 1:
+		bowling_team_select.select(last_bowling_selection)
+		info_label.text = "Teams are locked after the first delivery."
+		return
 	var selected_id: String = str(bowling_team_select.get_item_metadata(index))
 	if selected_id == batting_team_id:
 		bowling_team_select.select(last_bowling_selection)
@@ -340,6 +348,9 @@ func _on_shot_type_pressed() -> void:
 func _on_bowl_pressed() -> void:
 	if delivery_live or match_state.innings_over:
 		return
+	if match_state.legal_balls == 0 and match_state.runs == 0 and match_state.wickets == 0:
+		batting_team_select.disabled = true
+		bowling_team_select.disabled = true
 	if is_instance_valid(batter_wicket):
 		batter_wicket.reset_wicket()
 	if active_ball != null:
@@ -590,6 +601,11 @@ func _on_next_innings_pressed() -> void:
 	var previous_batting_team := batting_team_data
 	batting_team_data = bowling_team_data
 	bowling_team_data = previous_batting_team
+	var previous_batting_id := batting_team_id
+	batting_team_id = bowling_team_id
+	bowling_team_id = previous_batting_id
+	batting_team_select.select(team_ids.find(batting_team_id))
+	bowling_team_select.select(team_ids.find(bowling_team_id))
 	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
 	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
 	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
