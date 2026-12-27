@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 				batter.position.z = -7.0 if run_system.end_index == 1 else 2.1
 				batter.play_pose("batting")
 			info_label.text = "Throw missed! Batter made the crease safely."
-	if run_system.running and not ball_is_being_thrown:
+	elif run_system.running and not ball_is_being_thrown:
 		run_timer -= delta
 		if run_timer <= 0.0:
 			run_system.complete_run()
@@ -285,6 +285,7 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		active_ball.angular_velocity = Vector3.ZERO
 		ball_is_being_thrown = true
 		throw_resolution_timer = throw_resolution_timeout
+		run_timer = 0.0
 		fielder.play_pose("throwing")
 		info_label.text = "DIRECT HIT ATTEMPT! Fielder throws at the far wicket."
 		return
