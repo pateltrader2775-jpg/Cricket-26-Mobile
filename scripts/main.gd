@@ -32,6 +32,10 @@ var pending_shot_runs := 0
 var shot_outcome_resolved := false
 var run_system = preload("res://scripts/run_between_wickets.gd").new()
 var run_timer := 0.0
+var run_elapsed := 0.0
+var run_duration := 0.8
+var run_start_position := Vector3.ZERO
+var run_finish_position := Vector3.ZERO
 var bowling_type_index := 0
 var batting_shot_index := 0
 var contact_window := 1.45
@@ -80,11 +84,14 @@ func _process(delta: float) -> void:
 				batter.play_pose("batting")
 			info_label.text = "Throw missed! Batter made the crease safely."
 	elif run_system.running and not ball_is_being_thrown:
-		run_timer -= delta
+		run_elapsed += delta
+		run_timer = maxf(run_duration - run_elapsed, 0.0)
+		if is_instance_valid(batter):
+			batter.position = run_system.get_run_position(run_start_position, run_finish_position, run_elapsed, run_duration)
 		if run_timer <= 0.0:
 			run_system.complete_run()
 			if is_instance_valid(batter):
-				batter.position.z = -7.0 if run_system.end_index == 1 else 2.1
+				batter.position = run_finish_position
 				batter.play_pose("batting")
 			info_label.text = "Run completed! Total completed: %d. Tap RUN again to turn back." % run_system.completed_runs
 
@@ -407,7 +414,11 @@ func _on_run_pressed() -> void:
 		info_label.text = "Tap RUN after a successful shot to attempt a run."
 		return
 	if run_system.start_run():
-		run_timer = 0.8
+		run_duration = 0.8
+		run_elapsed = 0.0
+		run_timer = run_duration
+		run_start_position = batter.position
+		run_finish_position = Vector3(batter.position.x, batter.position.y, -7.0 if run_system.end_index == 0 else 2.1)
 		batter.play_pose("running")
 		info_label.text = "Running between wickets..."
 	else:
@@ -417,7 +428,11 @@ func _on_dive_pressed() -> void:
 	if not hit_registered or shot_outcome_resolved or not run_system.attempt_dive():
 		info_label.text = "Start a run before attempting a dive."
 		return
-	run_timer = min(run_timer, 0.35)
+	run_duration = run_elapsed + 0.35
+	run_start_position = batter.position
+	run_elapsed = 0.0
+	run_timer = 0.35
+	run_finish_position = Vector3(batter.position.x, batter.position.y, -7.0 if run_system.end_index == 0 else 2.1)
 	batter.play_pose("diving")
 	info_label.text = "DIVE! Batter stretches for the crease."
 
