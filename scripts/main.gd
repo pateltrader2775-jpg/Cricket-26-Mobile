@@ -464,7 +464,7 @@ func _refresh_team_rosters() -> void:
 	info_label.text = "%s batting against %s." % [batting_team_data.name, bowling_team_data.name]
 
 func _add_gameplay_controls() -> void:
-	var controls: HBoxContainer = $HUD/Controls
+	var controls: GridContainer = $HUD/Controls
 	for item in controls.get_children():
 		item.custom_minimum_size = Vector2(104, 56)
 	_add_button(controls, "BOWL", _on_bowl_pressed)
