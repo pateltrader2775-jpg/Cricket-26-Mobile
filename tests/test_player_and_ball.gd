@@ -21,7 +21,7 @@ func _run() -> void:
 	target.position = Vector3(0, 0, 2)
 	root.add_child(target)
 	player.chase_ball(target)
-	var start_position := player.position
+	var start_position: Vector3 = player.position
 	player._update_chase(0.1)
 	assert(player.position.z > start_position.z)
 	player.stop_chasing()
