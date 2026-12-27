@@ -18,6 +18,8 @@ signal ball_caught(fielder: Node3D)
 var animation_time := 0.0
 var pose_elapsed := 0.0
 var chase_target: Node3D
+var chase_velocity := Vector3.ZERO
+@export var chase_acceleration := 22.0
 @export var chase_speed := 8.0
 @export var pickup_radius := 0.85
 @export var prediction_time := 0.22
@@ -39,11 +41,14 @@ func _process(delta: float) -> void:
 func chase_ball(target: Node3D) -> void:
 	if not is_instance_valid(target):
 		return
+	if chase_target != target:
+		chase_velocity = Vector3.ZERO
 	chase_target = target
 	play_pose("running")
 
 func stop_chasing() -> void:
 	chase_target = null
+	chase_velocity = Vector3.ZERO
 	play_pose("idle")
 
 func _update_chase(delta: float) -> void:
@@ -74,7 +79,9 @@ func _update_chase(delta: float) -> void:
 		return
 	var step := direction / maxf(distance, 0.001)
 	var speed_scale := clampf(distance / 3.0, 0.45, 1.0)
-	global_position += step * chase_speed * speed_scale * delta
+	var desired_velocity := step * chase_speed * speed_scale
+	chase_velocity = chase_velocity.move_toward(desired_velocity, chase_acceleration * delta)
+	global_position += chase_velocity * delta
 	global_position.x = clampf(global_position.x, -fielding_bounds.x, fielding_bounds.x)
 	global_position.z = clampf(global_position.z, -fielding_bounds.y, fielding_bounds.y)
 	if step.length_squared() > 0.001:
@@ -299,8 +306,10 @@ func _apply_pose() -> void:
 				rig.rotation.y = lerpf(0.0, -0.12, release)
 		"running":
 			if rig != null:
-				rig.position.y = absf(sin(animation_time * 14.0)) * 0.045
-				rig.rotation.z = sin(animation_time * 7.0) * 0.025
+				var run_intensity := clampf(chase_velocity.length() / maxf(chase_speed, 0.01), 0.0, 1.0)
+				rig.position.y = absf(sin(animation_time * 14.0)) * 0.045 * maxf(run_intensity, 0.25)
+				rig.rotation.x = -0.08 * run_intensity
+				rig.rotation.z = sin(animation_time * 7.0) * 0.025 * maxf(run_intensity, 0.25)
 			left_arm.rotation.x = swing
 			right_arm.rotation.x = -swing
 			left_leg.rotation.x = -swing * 0.8
