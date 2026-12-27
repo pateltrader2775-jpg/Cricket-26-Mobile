@@ -15,6 +15,7 @@ signal ball_caught(fielder: Node3D)
 @export var catch_max_height := 3.25
 
 var animation_time := 0.0
+var pose_elapsed := 0.0
 var chase_target: Node3D
 @export var chase_speed := 8.0
 @export var pickup_radius := 0.85
@@ -30,6 +31,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	animation_time += delta
+	pose_elapsed += delta
 	_apply_pose()
 	_update_chase(delta)
 
@@ -79,7 +81,9 @@ func _update_chase(delta: float) -> void:
 
 func play_pose(pose_name: String) -> void:
 	if ["idle", "batting", "bowling", "running", "celebration", "catching", "diving", "throwing", "front_foot", "back_foot", "defensive", "lofted"].has(pose_name):
-		current_pose = pose_name
+		if current_pose != pose_name:
+			current_pose = pose_name
+			pose_elapsed = 0.0
 
 func set_team_colors(primary: Color, secondary: Color) -> void:
 	team_color = primary
@@ -200,6 +204,10 @@ func _add_mesh(parent: Node3D, part_name: String, at: Vector3, scale_value: Vect
 	parent.add_child(node)
 
 func _apply_pose() -> void:
+	var rig: Node3D = _parts.get("rig")
+	if rig != null:
+		rig.position = Vector3.ZERO
+		rig.rotation = Vector3.ZERO
 	var left_arm: Node3D = _parts.get("arm_l")
 	var right_arm: Node3D = _parts.get("arm_r")
 	var left_leg: Node3D = _parts.get("leg_l")
@@ -243,6 +251,9 @@ func _apply_pose() -> void:
 			left_leg.rotation.x = 0.4
 			right_leg.rotation.x = -0.35
 		"running":
+			if rig != null:
+				rig.position.y = absf(sin(animation_time * 14.0)) * 0.045
+				rig.rotation.z = sin(animation_time * 7.0) * 0.025
 			left_arm.rotation.x = swing
 			right_arm.rotation.x = -swing
 			left_leg.rotation.x = -swing * 0.8
@@ -255,8 +266,11 @@ func _apply_pose() -> void:
 			left_leg.rotation.x = -0.08
 			right_leg.rotation.x = 0.08
 		"throwing":
+			var release := clampf((pose_elapsed - 0.12) / 0.3, 0.0, 1.0)
 			left_arm.rotation = Vector3(-1.0, 0.0, -0.65)
-			right_arm.rotation = Vector3(-2.25, 0.0, 0.35)
+			right_arm.rotation = Vector3(-1.05, 0.0, 0.72).lerp(Vector3(-2.35, 0.0, 0.18), release)
+			if rig != null:
+				rig.rotation.x = -0.06 * release
 			left_leg.rotation.x = -0.12
 			right_leg.rotation.x = 0.12
 		"diving":
