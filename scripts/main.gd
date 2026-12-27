@@ -711,6 +711,7 @@ func _schedule_ball_cleanup() -> void:
 			_configure_player(batter, batting_team_data.roster[batting_roster_index], batting_team_data, true)
 			info_label.text = "Next batter: %s." % batter.name
 		wicket_fell_this_delivery = false
+	_advance_bowler_after_over()
 	_sync_batter_to_striker_end()
 	ball_is_being_thrown = false
 	throw_resolution_timer = 0.0
