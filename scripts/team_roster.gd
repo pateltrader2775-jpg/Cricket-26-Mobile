@@ -50,5 +50,6 @@ static func _build_players(names: Array) -> Array[Dictionary]:
 	for i in range(names.size()):
 		var batting := clampi(78 + ((i * 7) % 17) - 8, 60, 96)
 		var bowling := clampi(76 + ((i * 11) % 19) - 9, 58, 96)
-		roster.append({"name": str(names[i]), "jersey_number": i + 1, "role": roles[i % roles.size()], "batting_skill": batting, "bowling_skill": bowling})
+		var fielding := clampi(74 + ((i * 5) % 21) - 10, 58, 96)
+		roster.append({"name": str(names[i]), "jersey_number": i + 1, "role": roles[i % roles.size()], "batting_skill": batting, "bowling_skill": bowling, "fielding_skill": fielding})
 	return roster
