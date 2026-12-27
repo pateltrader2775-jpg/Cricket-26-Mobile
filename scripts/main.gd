@@ -363,7 +363,7 @@ func _build_custom_team_dialog() -> void:
 	content.add_child(roster_label)
 	custom_team_roster_input = TextEdit.new()
 	custom_team_roster_input.custom_minimum_size = Vector2(540, 360)
-	custom_team_roster_input.placeholder_text = "Player 1\\nPlayer 2\\n...\\nPlayer 11"
+	custom_team_roster_input.placeholder_text = "Player 1\nPlayer 2\n...\nPlayer 11"
 	content.add_child(custom_team_roster_input)
 	var primary_label := Label.new()
 	primary_label.text = "Primary kit color"
@@ -382,7 +382,7 @@ func _build_custom_team_dialog() -> void:
 	custom_team_dialog.confirmed.connect(_on_custom_team_confirmed)
 
 func _on_custom_team_confirmed() -> void:
-	var names: Array = custom_team_roster_input.text.split("\\n", false)
+	var names: Array = custom_team_roster_input.text.split("\n", false)
 	var team := TEAM_ROSTER.create_custom_team(custom_team_name_input.text, names, custom_team_primary_picker.color, custom_team_trim_picker.color)
 	if team.is_empty():
 		info_label.text = "Custom XI needs a team name and 11 unique player names."
