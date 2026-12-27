@@ -58,6 +58,8 @@ var bowler_runup_end := Vector3(0.0, 0.0, -6.45)
 var pending_bowling_profile: Dictionary = {}
 var batting_team_data: Dictionary = {}
 var bowling_team_data: Dictionary = {}
+var batter_stats: Dictionary = {}
+var bowler_stats: Dictionary = {}
 var batting_team_id := "coastal_comets"
 var bowling_team_id := "metro_falcons"
 var batting_team_select: OptionButton
@@ -232,6 +234,8 @@ func _create_players() -> void:
 	bowling_team_data = _get_team_data(bowling_team_id)
 	var batter_data: Dictionary = batting_team_data.roster[0]
 	var bowler_data: Dictionary = bowling_team_data.roster[6]
+	batter_stats = batter_data
+	bowler_stats = bowler_data
 	batter = PLAYER_SCENE.instantiate() as CricketPlayerModel
 	batter.name = batter_data.name
 	batter.jersey_number = batter_data.jersey_number
@@ -483,7 +487,8 @@ func _release_bowling_delivery() -> void:
 	active_ball.position = Vector3(randf_range(-0.22, 0.22), 1.12, -6.2)
 	add_child(active_ball)
 	var profile: Dictionary = pending_bowling_profile
-	active_ball.bowl(BOWLING_DELIVERY.get_velocity(profile, randf_range(-0.12, 0.12)), profile.spin, profile.swing)
+	var bowling_skill_scale := clampf(float(bowler_stats.get("bowling_skill", 80)) / 80.0, 0.8, 1.2)
+	active_ball.bowl(BOWLING_DELIVERY.get_velocity(profile, randf_range(-0.12, 0.12)) * bowling_skill_scale, profile.spin, profile.swing)
 	bowler.play_pose("bowling")
 	info_label.text = "%s delivery — time your shot!" % profile.name
 
@@ -506,7 +511,8 @@ func _on_shot_pressed() -> void:
 	hit_registered = true
 	var shot_profile: Dictionary = BATTING_SHOT.get_profile(batting_shot_index)
 	var shot_direction: Vector3 = BATTING_SHOT.get_direction(shot_profile)
-	var effective_power: float = shot_profile.power * timing.multiplier
+	var batting_skill_scale := clampf(float(batter_stats.get("batting_skill", 80)) / 80.0, 0.75, 1.2)
+	var effective_power: float = shot_profile.power * timing.multiplier * batting_skill_scale
 	var placement: Dictionary = SHOT_PLACEMENT.classify(shot_direction, shot_profile.name == "LOFTED DRIVE")
 	active_ball.apply_bat_hit(shot_direction, effective_power)
 	pending_shot_runs = SHOT_RESOLVER.resolve_runs(effective_power)
@@ -696,6 +702,10 @@ func _configure_player(player: CricketPlayerModel, player_data: Dictionary, team
 	player.name = str(player_data.name)
 	player.jersey_number = int(player_data.jersey_number)
 	player.show_bat = with_bat
+	if player == batter:
+		batter_stats = player_data
+	elif player == bowler:
+		bowler_stats = player_data
 	player.set_team_colors(team_data.primary, team_data.trim)
 
 func _on_next_innings_pressed() -> void:
