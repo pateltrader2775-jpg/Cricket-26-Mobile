@@ -19,8 +19,11 @@ func bowl(velocity: Vector3, spin: Vector3 = Vector3.ZERO, swing: float = 0.0) -
 	swing_acceleration = swing
 
 func apply_bat_hit(direction: Vector3, power: float) -> void:
-	var impulse := direction.normalized() * clampf(power, 0.0, 35.0)
-	apply_central_impulse(impulse)
+	var normalized_direction := direction.normalized()
+	var safe_power := clampf(power, 0.0, 35.0)
+	apply_central_impulse(normalized_direction * safe_power * mass)
+	var sidespin := Vector3(normalized_direction.z, 0.0, -normalized_direction.x)
+	angular_velocity += sidespin * safe_power * 0.12
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if not is_zero_approx(swing_acceleration):
