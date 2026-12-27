@@ -60,6 +60,8 @@ var batting_team_data: Dictionary = {}
 var bowling_team_data: Dictionary = {}
 var batter_stats: Dictionary = {}
 var bowler_stats: Dictionary = {}
+var batting_roster_index := 0
+var wicket_fell_this_delivery := false
 var batting_team_id := "coastal_comets"
 var bowling_team_id := "metro_falcons"
 var batting_team_select: OptionButton
@@ -166,6 +168,7 @@ func _on_wicket_broken(wicket: CricketWicket) -> void:
 		var completed_before_run_out: int = run_system.completed_runs
 		run_system.finish()
 		_record_scorecard_delivery(0, "none", 0, true, "run_out", completed_before_run_out)
+		wicket_fell_this_delivery = true
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, completed_before_run_out, true, "run_out")
 		throw_target_wicket = null
 		info_label.text = "RUN OUT! The fielder's throw hit the stumps."
@@ -183,6 +186,7 @@ func _on_wicket_broken(wicket: CricketWicket) -> void:
 		active_fielder.stop_chasing()
 	active_fielder = null
 	_record_scorecard_delivery(0, "none", 0, true, "bowled")
+	wicket_fell_this_delivery = true
 	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "bowled")
 	info_label.text = "BOWLED! The ball broke the wicket."
 	_schedule_ball_cleanup()
@@ -449,6 +453,7 @@ func _refresh_team_rosters() -> void:
 		return
 	batting_team_data = _get_team_data(batting_team_id)
 	bowling_team_data = _get_team_data(bowling_team_id)
+	batting_roster_index = 0
 	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
 	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
 	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
@@ -609,6 +614,7 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 	if run_system.resolve_fielding_pickup():
 		batter.play_pose("diving")
 		_record_scorecard_delivery(0, "none", 0, true, "run_out", completed_before_pickup)
+		wicket_fell_this_delivery = true
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, completed_before_pickup, true, "run_out")
 		info_label.text = "RUN OUT! Fielder collected the ball before the crease."
 	else:
@@ -633,6 +639,7 @@ func _on_fielder_caught_ball(fielder: Node3D) -> void:
 		active_ball.linear_velocity = Vector3.ZERO
 		active_ball.angular_velocity = Vector3.ZERO
 	_record_scorecard_delivery(0, "none", 0, true, "caught")
+	wicket_fell_this_delivery = true
 	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "caught")
 	info_label.text = "CAUGHT! Fielder held the ball cleanly."
 
@@ -665,6 +672,13 @@ func _schedule_ball_cleanup() -> void:
 	if is_instance_valid(active_ball):
 		active_ball.queue_free()
 	active_ball = null
+	if wicket_fell_this_delivery:
+		if not match_state.innings_over and batting_roster_index + 1 < batting_team_data.roster.size():
+			batting_roster_index += 1
+			_configure_player(batter, batting_team_data.roster[batting_roster_index], batting_team_data, true)
+			batter.position = Vector3(0.0, 0.0, 2.1)
+			info_label.text = "Next batter: %s." % batter.name
+		wicket_fell_this_delivery = false
 	ball_is_being_thrown = false
 	throw_resolution_timer = 0.0
 	throw_release_timer = 0.0
@@ -755,6 +769,8 @@ func _on_next_innings_pressed() -> void:
 	if not match_state.begin_second_innings(first_innings_total + 1):
 		return
 	scorecard.reset()
+	batting_roster_index = 0
+	wicket_fell_this_delivery = false
 	innings_button.visible = false
 	var previous_batting_team := batting_team_data
 	batting_team_data = bowling_team_data
