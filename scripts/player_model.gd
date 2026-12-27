@@ -8,6 +8,10 @@ class_name CricketPlayerModel
 @export var show_bat := true
 
 signal ball_collected(fielder: Node3D)
+signal ball_caught(fielder: Node3D)
+@export var catch_radius := 1.25
+@export var catch_min_height := 1.35
+@export var catch_max_height := 3.25
 
 var animation_time := 0.0
 var chase_target: Node3D
@@ -50,6 +54,13 @@ func _update_chase(delta: float) -> void:
 	var direction := target_position - global_position
 	direction.y = 0.0
 	var distance := direction.length()
+	if chase_target is CricketBall:
+		var live_ball := chase_target as CricketBall
+		if live_ball.global_position.y >= catch_min_height and live_ball.global_position.y <= catch_max_height and distance <= catch_radius:
+			chase_target = null
+			play_pose("catching")
+			ball_caught.emit(self)
+			return
 	if distance <= pickup_radius:
 		chase_target = null
 		play_pose("idle")
