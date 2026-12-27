@@ -33,6 +33,9 @@ jobs:
       - name: Run shot outcome tests
         run: godot --headless --path . --script res://tests/test_cricket_shot.gd
 
+      - name: Run batting profile tests
+        run: godot --headless --path . --script res://tests/test_batting_shot.gd
+
       - name: Run between-wickets tests
         run: godot --headless --path . --script res://tests/test_run_between_wickets.gd
 
