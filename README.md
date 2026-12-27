@@ -1,40 +1,39 @@
 # CRICKET 26 MOBILE
 
-An original Android-first 3D cricket game built with Godot 4. Not affiliated with any existing cricket game, league, team, or player.
+An original Android-first 3D cricket game built with Godot 4. It is not affiliated with any existing cricket game, league, team, or player.
 
-## Target
-- Android first; performance profile aimed at OnePlus Nord 5.
-- Godot 4, GDScript, scalable 3D rendering.
-- Original fictional players, teams, kits, stadiums, audio, and branding.
-- Touch-first batting, bowling, running, and fielding.
+## Project target
+- Android-first, touch-controlled 3D cricket.
+- Godot 4.3 with the GL Compatibility renderer for mobile devices.
+- Optimized procedural player and stadium assets, with original fictional identities.
+- Target device profile: OnePlus Nord 5; device performance still requires on-device verification.
 
-## Status
-Playable practice foundation: procedural batter/bowler and seven fielders, a lightweight generated stadium, physics-based wicket pieces and ball, selectable directional batting profiles (front-foot drive, back-foot cut, defensive block, lofted hit), bat-segment contact checking with perfect/good/rushed timing grades, power feedback, directional placement-zone feedback, and mass-scaled ball impulse with sidespin, physical stump/bail contact detection that records bowled dismissals, two camera views, innings-state logic, a timed running-between-wickets prototype, and headless CI checks for match logic, shot timing/placement, bowling variations, and wicket impacts. This remains an early prototype, not a complete or device-verified game.
+## Implemented foundation
+- 3D practice match scene with a procedural pitch, stadium, wickets, ball, batter, bowler, seven fielders, and a dedicated wicketkeeper.
+- Batting profiles for front-foot drive, back-foot shot, defensive block, and lofted hit, with timing grades and directional placement.
+- FAST, INSWING, OUTSWING, and SPIN bowling profiles with a bowler run-up and delivery animation.
+- Physics-based ball movement, bat impulse, swing/spin, boundary classification, stump/bail impacts, bowled dismissals, catches, ground pickups, and fielder throws.
+- Batter running between creases, dive attempts, fielder acceleration, ground-scoop animation, diving reach/landing, and a delayed throw release synchronized with the throwing pose.
+- Two-innings match flow: first-innings total becomes the second-innings target; teams and kits swap for the chase; chase success and target-not-reached outcomes are reported.
+- Selectable 2, 5, 10, and 20-over formats.
+- Four original fictional national/franchise teams with 11-player rosters, jersey numbers, and batting/bowling/fielding ratings.
+- Team selection before the first delivery and a custom XI creator with 11 unique player names and selectable kit colors. Custom XIs are saved locally in the app's `user://custom_teams.cfg` file.
+- Player batting and bowling ratings influence delivery speed and shot power; fielding ratings influence chase speed.
+- Android-friendly match controls arranged in a compact grid.
 
-## Roadmap
-1. Match rules, innings, overs, wickets, scoring.
-2. Improve player anatomy/rig and animation quality; refine bat-ball contact and wicket outcomes.
-3. Functional fielding AI, catches, ground fielding, running between wickets, and bowling variations.
-4. Player customization, fictional teams, tournaments, career.
-5. Stadiums, crowds, audio, replay, UI.
-6. Android profiling, device QA, release packaging.
+## Important status
+This is an evolving playable prototype, not yet a finished commercial-quality cricket game. The current match simulation still needs broader cricket-law coverage, full scorecards and innings presentation, batting order and bowling changes, richer fielding and run-out adjudication, additional player models/animations, audio, replay, tournaments, career progression, accessibility, and device optimization.
+
+Godot runtime verification and on-device testing have not yet been completed for the latest changes. Do not treat the presence of a CI workflow as proof that the current build has passed.
 
 ## Open in Godot
-Import this folder as a Godot 4 project and run `project.godot`.
+Import this folder as a Godot 4.3 project and run `project.godot`.
 
 ## Automated checks
-GitHub Actions validates the project and runs headless match-logic tests. Android export will be added after export templates and signing configuration are prepared.
+GitHub Actions imports the project, runs headless GDScript tests for match state, player/ball behavior, batting and bowling systems, fielding, wickets, running, stadium setup, and team rosters, then launches a short headless scene smoke test.
 
+## Asset and identity policy
 Only original or properly licensed assets may be added. Do not add protected player likenesses, team/league logos, broadcast material, or commercial game assets without permission.
 
-
-## Latest fielding work
-Fielder movement now predicts a short lead from ball velocity, slows near the pickup point, stays inside fielding bounds, and supports a configurable pickup radius. This is still prototype AI; catches, throws, and boundary-stop logic remain future work.
-
-
-## Fielding, catches, and boundary outcomes
-Fielders distinguish a reachable airborne catch from a low ground pickup, using configurable catch height and reach thresholds. A successful catch stops the ball and records a caught dismissal. Boundary classification now tracks whether the ball bounced before crossing: an airborne first crossing is six, while a ball that has bounced is four even if it rises again. Ball motion is stopped after boundary scoring. These checks are covered by headless test cases; full fielding animations, rope-contact precision, and edge-case cricket laws remain in development.
-
-
-## Direct-hit fielding prototype
-After collecting the ball during an active run, the selected fielder now attempts a direct throw toward the striker's wicket. The ball uses physics to travel toward the stumps; a wicket impact during the live run records a run-out. The fielder has a dedicated throwing pose. The existing timed runner and dive remain simplified, and throw accuracy, relay throws, keeper involvement, and full crease adjudication still need refinement.
+## Repository
+https://github.com/pateltrader2775-jpg/Cricket-26-Mobile
