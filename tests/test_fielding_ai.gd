@@ -47,8 +47,26 @@ func _initialize() -> void:
 	keeper._update_chase(0.016)
 	assert(keeper_catches == 1, "Wicketkeeper should have extended reach for a close high catch")
 	assert(keeper.is_wicketkeeper)
+
+	# The keeper also gets a small ground-pickup reach bonus.
+	var keeper_pickups := 0
+	keeper.ball_collected.connect(func(_who: Node3D): keeper_pickups += 1)
+	keeper.global_position = Vector3.ZERO
+	ball.global_position = Vector3(0.95, 0.25, 0.0)
+	keeper.chase_ball(ball)
+	keeper._update_chase(0.016)
+	assert(keeper_pickups == 1, "Wicketkeeper should collect a ground ball within the extended pickup radius")
+
+	# An ordinary fielder must not inherit the keeper-only reach bonus.
+	var ordinary_pickups := 0
+	fielder.ball_collected.connect(func(_who: Node3D): ordinary_pickups += 1)
+	fielder.global_position = Vector3.ZERO
+	ball.global_position = Vector3(0.95, 0.25, 0.0)
+	fielder.chase_ball(ball)
+	fielder._update_chase(0.016)
+	assert(ordinary_pickups == 0, "Ordinary fielder must not use the wicketkeeper pickup bonus")
 	keeper.queue_free()
 	fielder.play_pose("throwing")
 	assert(fielder.current_pose == "throwing", "Fielder must support a throw pose")
-	print("PASS: fielder interception, high catches, keeper reach, ground pickup, throw pose and chase reset")
+	print("PASS: fielder interception, high catches, keeper catch/pickup reach, ground pickup, throw pose and chase reset")
 	quit(0)
