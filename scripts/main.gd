@@ -26,6 +26,7 @@ var fielders: Array[CricketPlayerModel] = []
 var batter_wicket: CricketWicket
 var bowler_wicket: CricketWicket
 var active_fielder: CricketPlayerModel
+var wicketkeeper: CricketPlayerModel
 var pending_shot_runs := 0
 var shot_outcome_resolved := false
 var run_system = preload("res://scripts/run_between_wickets.gd").new()
@@ -140,6 +141,17 @@ func _create_fielders() -> void:
 		fielder.ball_collected.connect(_on_fielder_collected_ball)
 		fielder.ball_caught.connect(_on_fielder_caught_ball)
 		fielders.append(fielder)
+	wicketkeeper = PLAYER_SCENE.instantiate() as CricketPlayerModel
+	wicketkeeper.name = "Wicketkeeper"
+	wicketkeeper.show_bat = false
+	wicketkeeper.is_wicketkeeper = true
+	wicketkeeper.team_color = Color(0.72, 0.12, 0.1)
+	wicketkeeper.trim_color = Color(0.95, 0.82, 0.25)
+	wicketkeeper.position = Vector3(0.0, 0.0, 5.0)
+	add_child(wicketkeeper)
+	wicketkeeper.ball_collected.connect(_on_fielder_collected_ball)
+	wicketkeeper.ball_caught.connect(_on_fielder_caught_ball)
+	fielders.append(wicketkeeper)
 
 func _create_pitch_collision() -> void:
 	var floor_body := StaticBody3D.new()
