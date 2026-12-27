@@ -195,6 +195,7 @@ func _create_fielders() -> void:
 		fielder.name = roster_player.name
 		fielder.show_bat = false
 		fielder.jersey_number = roster_player.jersey_number
+		fielder.chase_speed = 8.0 * clampf(float(roster_player.fielding_skill) / 80.0, 0.8, 1.2)
 		fielder.team_color = bowling_team_data.primary
 		fielder.trim_color = bowling_team_data.trim
 		fielder.position = positions[i]
@@ -208,6 +209,7 @@ func _create_fielders() -> void:
 	wicketkeeper.name = keeper_player.name
 	wicketkeeper.show_bat = false
 	wicketkeeper.jersey_number = keeper_player.jersey_number
+	wicketkeeper.chase_speed = 8.0 * clampf(float(keeper_player.fielding_skill) / 80.0, 0.8, 1.2)
 	wicketkeeper.is_wicketkeeper = true
 	wicketkeeper.team_color = bowling_team_data.primary
 	wicketkeeper.trim_color = bowling_team_data.trim
