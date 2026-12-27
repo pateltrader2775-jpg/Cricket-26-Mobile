@@ -1,9 +1,13 @@
 extends Node3D
 class_name CricketWicket
 
+signal wicket_broken
+
 @export var stump_height := 0.72
 @export var stump_radius := 0.035
 @export var stump_spacing := 0.12
+
+var broken := false
 
 func _ready() -> void:
 	_build_wicket()
@@ -26,6 +30,7 @@ func _build_wicket() -> void:
 		body.position = Vector3((i - 1) * stump_spacing, stump_height * 0.5, 0)
 		body.linear_damp = 0.4
 		body.angular_damp = 0.35
+		_enable_hit_detection(body)
 		var visual := MeshInstance3D.new()
 		visual.mesh = stump_mesh
 		visual.material_override = wood
@@ -45,6 +50,7 @@ func _build_wicket() -> void:
 		bail.mass = 0.04
 		bail.position = Vector3((i - 0.5) * stump_spacing, stump_height + 0.015, 0)
 		bail.linear_damp = 0.35
+		_enable_hit_detection(bail)
 		var visual := MeshInstance3D.new()
 		visual.mesh = bail_mesh
 		visual.material_override = wood
@@ -53,3 +59,14 @@ func _build_wicket() -> void:
 		collision.shape = bail_shape
 		bail.add_child(collision)
 		add_child(bail)
+
+func _enable_hit_detection(part: RigidBody3D) -> void:
+	part.contact_monitor = true
+	part.max_contacts_reported = 4
+	part.body_entered.connect(_on_part_body_entered)
+
+func _on_part_body_entered(other: Node3D) -> void:
+	if broken or not (other is CricketBall):
+		return
+	broken = true
+	wicket_broken.emit()
