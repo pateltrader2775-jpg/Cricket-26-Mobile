@@ -84,8 +84,9 @@ func _on_wicket_broken(wicket: CricketWicket) -> void:
 		ball_is_being_thrown = false
 		shot_outcome_resolved = true
 		pending_shot_runs = 0
+		var completed_before_run_out: int = run_system.completed_runs
 		run_system.finish()
-		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "run_out")
+		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, completed_before_run_out, true, "run_out")
 		throw_target_wicket = null
 		info_label.text = "RUN OUT! The fielder's throw hit the stumps."
 		_schedule_ball_cleanup()
