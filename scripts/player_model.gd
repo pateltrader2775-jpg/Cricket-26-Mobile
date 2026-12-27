@@ -74,7 +74,7 @@ func _update_chase(delta: float) -> void:
 	var effective_pickup_radius := pickup_radius + (0.15 if is_wicketkeeper else 0.0)
 	if distance <= effective_pickup_radius:
 		chase_target = null
-		play_pose("idle")
+		play_pose("pickup")
 		ball_collected.emit(self)
 		return
 	var step := direction / maxf(distance, 0.001)
@@ -88,7 +88,7 @@ func _update_chase(delta: float) -> void:
 		look_at(global_position + step, Vector3.UP)
 
 func play_pose(pose_name: String) -> void:
-	if ["idle", "batting", "bowling", "running", "celebration", "catching", "diving", "throwing", "keeper_ready", "front_foot", "back_foot", "defensive", "lofted"].has(pose_name):
+	if ["idle", "batting", "bowling", "running", "celebration", "catching", "pickup", "diving", "throwing", "keeper_ready", "front_foot", "back_foot", "defensive", "lofted"].has(pose_name):
 		if current_pose != pose_name:
 			current_pose = pose_name
 			pose_elapsed = 0.0
@@ -336,13 +336,24 @@ func _apply_pose() -> void:
 				rig.rotation.x = -0.06 * release
 			left_leg.rotation.x = -0.12
 			right_leg.rotation.x = 0.12
+		"pickup":
+			var scoop_phase := smoothstep(0.0, 0.42, pose_elapsed)
+			left_arm.rotation = Vector3(-0.35, 0.0, -0.18).lerp(Vector3(-1.55, 0.0, -0.52), scoop_phase)
+			right_arm.rotation = Vector3(-0.35, 0.0, 0.18).lerp(Vector3(-1.55, 0.0, 0.52), scoop_phase)
+			left_leg.rotation = Vector3.ZERO.lerp(Vector3(-0.62, 0.0, 0.0), scoop_phase)
+			right_leg.rotation = Vector3.ZERO.lerp(Vector3(-0.62, 0.0, 0.0), scoop_phase)
+			if rig != null:
+				rig.position.y = -0.28 * scoop_phase
 		"diving":
-			left_arm.rotation.x = -1.9
-			right_arm.rotation.x = -1.9
-			left_arm.rotation.z = -0.85
-			right_arm.rotation.z = 0.85
-			left_leg.rotation.x = 0.75
-			right_leg.rotation.x = -0.5
+			var dive_reach := smoothstep(0.0, 0.3, pose_elapsed)
+			var dive_landing := smoothstep(0.3, 0.62, pose_elapsed)
+			left_arm.rotation = Vector3(-0.45, 0.0, -0.25).lerp(Vector3(-2.15, 0.0, -0.85), dive_reach)
+			right_arm.rotation = Vector3(-0.45, 0.0, 0.25).lerp(Vector3(-2.15, 0.0, 0.85), dive_reach)
+			left_leg.rotation = Vector3.ZERO.lerp(Vector3(0.75, 0.0, 0.0), dive_reach)
+			right_leg.rotation = Vector3.ZERO.lerp(Vector3(-0.5, 0.0, 0.0), dive_reach)
+			if rig != null:
+				rig.position.y = lerpf(0.0, -0.34, dive_landing)
+				rig.rotation.z = -0.22 * dive_reach
 		"celebration":
 			left_arm.rotation.x = -2.4
 			right_arm.rotation.x = -2.4
