@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/match_state.gd" id="2_match"]
@@ -15,6 +15,14 @@ size = Vector3(3.2, 0.3, 18)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_Ground"]
 size = Vector2(80, 80)
+
+[sub_resource type="StandardMaterial3D" id="Material_Grass"]
+albedo_color = Color(0.12, 0.34, 0.12, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Material_Pitch"]
+albedo_color = Color(0.58, 0.43, 0.27, 1)
+roughness = 0.9
 
 [node name="Cricket26Mobile" type="Node3D"]
 script = ExtResource("1_main")
@@ -38,10 +46,12 @@ current = true
 [node name="Pitch" type="MeshInstance3D" parent="."]
 position = Vector3(0, -0.15, 0)
 mesh = SubResource("BoxMesh_Pitch")
+material_override = SubResource("Material_Pitch")
 
 [node name="Ground" type="MeshInstance3D" parent="."]
 position = Vector3(0, -0.45, 0)
 mesh = SubResource("PlaneMesh_Ground")
+material_override = SubResource("Material_Grass")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
