@@ -39,6 +39,9 @@ jobs:
       - name: Run batting timing tests
         run: godot --headless --path . --script res://tests/test_shot_timing.gd
 
+      - name: Run shot placement tests
+        run: godot --headless --path . --script res://tests/test_shot_placement.gd
+
       - name: Run between-wickets tests
         run: godot --headless --path . --script res://tests/test_run_between_wickets.gd
 
