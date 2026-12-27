@@ -6,6 +6,8 @@ An original Android-first 3D cricket game built with Godot 4. It is not affiliat
 - Android-first, touch-controlled 3D cricket.
 - Godot 4.3 with the GL Compatibility renderer for mobile devices.
 - Optimized procedural player and stadium assets, with original fictional identities.
+- Detailed original cricket helmets with multi-bar face grills, kit seams, collar details, pad straps, shoe soles, jersey numbers, and team-color kits.
+- A 640-person low-poly stadium crowd rendered through a single colorized MultiMesh batch to reduce draw-call overhead on mobile.
 - Target device profile: OnePlus Nord 5; device performance still requires on-device verification.
 
 ## Implemented foundation
