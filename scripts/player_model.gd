@@ -81,7 +81,7 @@ func _update_chase(delta: float) -> void:
 		look_at(global_position + step, Vector3.UP)
 
 func play_pose(pose_name: String) -> void:
-	if ["idle", "batting", "bowling", "running", "celebration", "catching", "diving", "throwing", "front_foot", "back_foot", "defensive", "lofted"].has(pose_name):
+	if ["idle", "batting", "bowling", "running", "celebration", "catching", "diving", "throwing", "keeper_ready", "front_foot", "back_foot", "defensive", "lofted"].has(pose_name):
 		if current_pose != pose_name:
 			current_pose = pose_name
 			pose_elapsed = 0.0
@@ -141,13 +141,14 @@ func _build_player() -> void:
 	var arm_l := _make_pivot(root, "ArmLeft", Vector3(-0.39, 1.76, 0))
 	_add_limb(arm_l, "UpperArm", Vector3(0, -0.22, 0), Vector3(0.14, 0.34, 0.14), "team")
 	_add_limb(arm_l, "Forearm", Vector3(0, -0.55, 0.015), Vector3(0.12, 0.31, 0.12), "skin")
-	_add_sphere(arm_l, "Glove", Vector3(0, -0.76, 0.05), Vector3(0.15, 0.11, 0.13), "pad")
+	var glove_scale := Vector3(0.19, 0.14, 0.16) if is_wicketkeeper else Vector3(0.15, 0.11, 0.13)
+	_add_sphere(arm_l, "Glove", Vector3(0, -0.76, 0.05), glove_scale, "pad")
 	_parts["arm_l"] = arm_l
 
 	var arm_r := _make_pivot(root, "ArmRight", Vector3(0.39, 1.76, 0))
 	_add_limb(arm_r, "UpperArm", Vector3(0, -0.22, 0), Vector3(0.14, 0.34, 0.14), "team")
 	_add_limb(arm_r, "Forearm", Vector3(0, -0.55, 0.015), Vector3(0.12, 0.31, 0.12), "skin")
-	_add_sphere(arm_r, "Glove", Vector3(0, -0.76, 0.05), Vector3(0.15, 0.11, 0.13), "pad")
+	_add_sphere(arm_r, "Glove", Vector3(0, -0.76, 0.05), glove_scale, "pad")
 	_parts["arm_r"] = arm_r
 
 	var leg_l := _make_pivot(root, "LegLeft", Vector3(-0.16, 1.12, 0))
@@ -285,6 +286,13 @@ func _apply_pose() -> void:
 			right_arm.rotation.z = 0.35
 			left_leg.rotation.x = -0.08
 			right_leg.rotation.x = 0.08
+		"keeper_ready":
+			if rig != null:
+				rig.position.y = -0.12
+			left_arm.rotation = Vector3(-0.95, 0.0, -0.3)
+			right_arm.rotation = Vector3(-0.95, 0.0, 0.3)
+			left_leg.rotation = Vector3(-0.42, 0.0, 0.0)
+			right_leg.rotation = Vector3(-0.42, 0.0, 0.0)
 		"throwing":
 			var release := clampf((pose_elapsed - 0.12) / 0.3, 0.0, 1.0)
 			left_arm.rotation = Vector3(-1.0, 0.0, -0.65)
