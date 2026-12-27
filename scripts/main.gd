@@ -9,6 +9,7 @@ const BOWLING_DELIVERY = preload("res://scripts/bowling_delivery.gd")
 const BATTING_SHOT = preload("res://scripts/batting_shot.gd")
 const SHOT_TIMING = preload("res://scripts/shot_timing.gd")
 const SHOT_PLACEMENT = preload("res://scripts/shot_placement.gd")
+const BOWLING_RUNUP = preload("res://scripts/bowling_runup.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -39,6 +40,12 @@ var throw_resolution_timer := 0.0
 @export var throw_resolution_timeout := 1.15
 var throw_target_wicket: CricketWicket
 @export var fielder_throw_speed := 24.0
+@export var bowler_runup_duration := 0.58
+var bowler_runup_active := false
+var bowler_runup_elapsed := 0.0
+var bowler_runup_start := Vector3(0.0, 0.0, -7.0)
+var bowler_runup_end := Vector3(0.0, 0.0, -6.45)
+var pending_bowling_profile: Dictionary = {}
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -56,6 +63,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if bowler_runup_active:
+		bowler_runup_elapsed += delta
+		bowler.position = BOWLING_RUNUP.get_position(bowler_runup_start, bowler_runup_end, bowler_runup_elapsed, bowler_runup_duration)
+		if bowler_runup_elapsed >= bowler_runup_duration:
+			bowler_runup_active = false
+			bowler.position = bowler_runup_end
+			_release_bowling_delivery()
 	if ball_is_being_thrown and run_system.running:
 		throw_resolution_timer -= delta
 		if throw_resolution_timer <= 0.0:
@@ -210,24 +224,35 @@ func _on_bowl_pressed() -> void:
 		batter_wicket.reset_wicket()
 	if active_ball != null:
 		active_ball.queue_free()
+	active_ball = null
+	pending_bowling_profile = BOWLING_DELIVERY.get_profile(bowling_type_index)
+	bowling_type_index = (bowling_type_index + 1) % BOWLING_DELIVERY.get_types().size()
+	bowler_runup_start = bowler.position
+	bowler_runup_elapsed = 0.0
+	bowler_runup_active = true
+	bowler.play_pose("running")
+	batter.play_pose("batting")
+	delivery_live = true
+	ball_is_being_thrown = false
+	hit_registered = false
+	info_label.text = "Bowler running in..."
+
+func _release_bowling_delivery() -> void:
+	if not delivery_live or match_state.innings_over:
+		return
 	active_ball = BALL_SCENE.instantiate() as CricketBall
 	active_ball.name = "LiveBall"
 	active_ball.boundary_crossed.connect(_on_ball_boundary_crossed)
 	active_ball.position = Vector3(randf_range(-0.22, 0.22), 1.12, -6.2)
 	add_child(active_ball)
-	var profile: Dictionary = BOWLING_DELIVERY.get_profile(bowling_type_index)
-	bowling_type_index = (bowling_type_index + 1) % BOWLING_DELIVERY.get_types().size()
+	var profile: Dictionary = pending_bowling_profile
 	active_ball.bowl(BOWLING_DELIVERY.get_velocity(profile, randf_range(-0.12, 0.12)), profile.spin, profile.swing)
 	bowler.play_pose("bowling")
-	batter.play_pose("batting")
-	delivery_live = true
-	ball_is_being_thrown = false
-	hit_registered = false
 	info_label.text = "%s delivery — time your shot!" % profile.name
 
 func _on_shot_pressed() -> void:
 	if not delivery_live or hit_registered or active_ball == null:
-		info_label.text = "Press BOWL first, then time your shot."
+		info_label.text = "Wait for the bowler to release the ball." if bowler_runup_active else "Press BOWL first, then time your shot."
 		return
 	var bat_root := batter.to_global(Vector3(0.48, 0.9, 0.34))
 	var bat_tip := batter.to_global(Vector3(0.48, 0.28, 0.34))
@@ -332,6 +357,7 @@ func _on_fielder_caught_ball(fielder: Node3D) -> void:
 
 func _finish_miss() -> void:
 	delivery_live = false
+	bowler_runup_active = false
 	batter.play_pose("idle")
 	# A missed delivery is recorded as a legal dot ball in this prototype.
 	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, false, "")
@@ -346,6 +372,8 @@ func _schedule_ball_cleanup() -> void:
 		shot_outcome_resolved = true
 		info_label.text = "%d runs — ball reached the boundary area." % total_runs
 	pending_shot_runs = 0
+	bowler_runup_active = false
+	bowler.position = Vector3(0.0, 0.0, -7.0)
 	run_system.reset()
 	run_timer = 0.0
 	if is_instance_valid(active_fielder):
