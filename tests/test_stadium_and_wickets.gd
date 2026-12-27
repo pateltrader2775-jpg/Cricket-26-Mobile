@@ -8,7 +8,11 @@ func _run() -> void:
 	assert(stadium_script != null)
 	var stadium = stadium_script.new()
 	stadium._build_stadium()
-	assert(stadium.get_child_count() >= 120)
+	assert(stadium.get_child_count() >= 121)
+	var crowd_node = stadium.get_node_or_null("Crowd")
+	assert(crowd_node != null)
+	assert(crowd_node.multimesh.instance_count == 640)
+	assert(crowd_node.multimesh.use_colors)
 
 	var wicket_script = load("res://scripts/cricket_wicket.gd")
 	assert(wicket_script != null)
