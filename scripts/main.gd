@@ -58,6 +58,13 @@ var bowler_runup_end := Vector3(0.0, 0.0, -6.45)
 var pending_bowling_profile: Dictionary = {}
 var batting_team_data: Dictionary = {}
 var bowling_team_data: Dictionary = {}
+var batting_team_id := "coastal_comets"
+var bowling_team_id := "metro_falcons"
+var batting_team_select: OptionButton
+var bowling_team_select: OptionButton
+var team_ids: Array[String] = []
+var last_batting_selection := 0
+var last_bowling_selection := 1
 var first_innings_total := 0
 var innings_button: Button
 
@@ -66,6 +73,7 @@ func _ready() -> void:
 	match_state.innings_complete.connect(_on_innings_complete)
 	$HUD/Controls/RunButton.pressed.connect(_on_run_pressed)
 	_add_gameplay_controls()
+	_add_team_selectors()
 	_create_pitch_collision()
 	_create_stadium()
 	_create_wickets()
@@ -211,8 +219,8 @@ func _create_pitch_collision() -> void:
 	add_child(floor_body)
 
 func _create_players() -> void:
-	batting_team_data = TEAM_ROSTER.get_team("coastal_comets")
-	bowling_team_data = TEAM_ROSTER.get_team("metro_falcons")
+	batting_team_data = TEAM_ROSTER.get_team(batting_team_id)
+	bowling_team_data = TEAM_ROSTER.get_team(bowling_team_id)
 	var batter_data: Dictionary = batting_team_data.roster[0]
 	var bowler_data: Dictionary = bowling_team_data.roster[6]
 	batter = PLAYER_SCENE.instantiate() as CricketPlayerModel
@@ -233,6 +241,76 @@ func _create_players() -> void:
 	add_child(bowler)
 	_create_fielders()
 	_update_camera()
+
+func _add_team_selectors() -> void:
+	team_ids = TEAM_ROSTER.get_team_ids()
+	var panel := HBoxContainer.new()
+	panel.name = "TeamSelectors"
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.offset_left = -520.0
+	panel.offset_right = -20.0
+	panel.offset_top = 18.0
+	panel.offset_bottom = 62.0
+	panel.alignment = BoxContainer.ALIGNMENT_END
+	$HUD.add_child(panel)
+	var batting_label := Label.new()
+	batting_label.text = "BAT"
+	panel.add_child(batting_label)
+	batting_team_select = OptionButton.new()
+	batting_team_select.custom_minimum_size = Vector2(180, 42)
+	panel.add_child(batting_team_select)
+	var bowling_label := Label.new()
+	bowling_label.text = "FIELD"
+	panel.add_child(bowling_label)
+	bowling_team_select = OptionButton.new()
+	bowling_team_select.custom_minimum_size = Vector2(180, 42)
+	panel.add_child(bowling_team_select)
+	for team_id in team_ids:
+		var team: Dictionary = TEAM_ROSTER.get_team(team_id)
+		batting_team_select.add_item(team.name)
+		bowling_team_select.add_item(team.name)
+		var index := batting_team_select.item_count - 1
+		batting_team_select.set_item_metadata(index, team_id)
+		bowling_team_select.set_item_metadata(index, team_id)
+	batting_team_select.select(team_ids.find(batting_team_id))
+	bowling_team_select.select(team_ids.find(bowling_team_id))
+	batting_team_select.item_selected.connect(_on_batting_team_selected)
+	bowling_team_select.item_selected.connect(_on_bowling_team_selected)
+
+func _on_batting_team_selected(index: int) -> void:
+	var selected_id: String = str(batting_team_select.get_item_metadata(index))
+	if selected_id == bowling_team_id:
+		batting_team_select.select(last_batting_selection)
+		info_label.text = "Choose two different teams."
+		return
+	batting_team_id = selected_id
+	last_batting_selection = index
+	_refresh_team_rosters()
+
+func _on_bowling_team_selected(index: int) -> void:
+	var selected_id: String = str(bowling_team_select.get_item_metadata(index))
+	if selected_id == batting_team_id:
+		bowling_team_select.select(last_bowling_selection)
+		info_label.text = "Choose two different teams."
+		return
+	bowling_team_id = selected_id
+	last_bowling_selection = index
+	_refresh_team_rosters()
+
+func _refresh_team_rosters() -> void:
+	if match_state.legal_balls > 0 or match_state.runs > 0 or match_state.wickets > 0 or match_state.innings_number > 1:
+		info_label.text = "Teams are locked after the first delivery."
+		return
+	batting_team_data = TEAM_ROSTER.get_team(batting_team_id)
+	bowling_team_data = TEAM_ROSTER.get_team(bowling_team_id)
+	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
+	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
+	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
+	for i in range(7):
+		_configure_player(fielders[i], bowling_team_data.roster[fielding_roster_indices[i]], bowling_team_data, false)
+	_configure_player(wicketkeeper, bowling_team_data.roster[4], bowling_team_data, false)
+	info_label.text = "%s batting against %s." % [batting_team_data.name, bowling_team_data.name]
 
 func _add_gameplay_controls() -> void:
 	var controls: HBoxContainer = $HUD/Controls
