@@ -22,6 +22,8 @@ var fielders: Array[CricketPlayerModel] = []
 var batter_wicket: Node3D
 var bowler_wicket: Node3D
 var active_fielder: CricketPlayerModel
+var pending_shot_runs := 0
+var shot_outcome_resolved := false
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -146,11 +148,11 @@ func _on_shot_pressed() -> void:
 	hit_registered = true
 	var shot_direction := Vector3(randf_range(-0.35, 0.35), 0.42, 1.0).normalized()
 	active_ball.apply_bat_hit(shot_direction, shot_power)
-	var runs := SHOT_RESOLVER.resolve_runs(shot_power)
-	match_state.add_runs(runs)
+	pending_shot_runs = SHOT_RESOLVER.resolve_runs(shot_power)
+	shot_outcome_resolved = false
 	_send_nearest_fielder_to_ball()
-	batter.play_pose("celebration" if runs >= 4 else "running")
-	info_label.text = "Timed contact! %d runs." % runs
+	batter.play_pose("running")
+	info_label.text = "Timed contact! Fielders are chasing the ball."
 	delivery_live = false
 	_schedule_ball_cleanup()
 
@@ -168,9 +170,19 @@ func _send_nearest_fielder_to_ball() -> void:
 	active_fielder.chase_ball(active_ball)
 
 func _on_fielder_collected_ball(fielder: Node3D) -> void:
-	if fielder == active_fielder:
-		active_fielder = null
-		info_label.text = "Ball fielded! Ready for the next delivery."
+	if fielder != active_fielder or shot_outcome_resolved:
+		return
+	active_fielder = null
+	shot_outcome_resolved = true
+	var caught := is_instance_valid(active_ball) and active_ball.global_position.y >= 1.35
+	if caught:
+		fielder.play_pose("catching")
+		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "caught")
+		info_label.text = "CAUGHT! Wicket to the fielding side."
+	else:
+		match_state.add_runs(pending_shot_runs)
+		batter.play_pose("celebration" if pending_shot_runs >= 4 else "running")
+		info_label.text = "Ball fielded. %d runs completed." % pending_shot_runs
 
 func _finish_miss() -> void:
 	delivery_live = false
@@ -181,6 +193,11 @@ func _finish_miss() -> void:
 
 func _schedule_ball_cleanup() -> void:
 	await get_tree().create_timer(2.2).timeout
+	if pending_shot_runs > 0 and not shot_outcome_resolved:
+		match_state.add_runs(pending_shot_runs)
+		shot_outcome_resolved = true
+		info_label.text = "%d runs — ball reached the boundary area." % pending_shot_runs
+	pending_shot_runs = 0
 	if is_instance_valid(active_fielder):
 		active_fielder.stop_chasing()
 	active_fielder = null
