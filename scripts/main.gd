@@ -122,6 +122,7 @@ func _add_gameplay_controls() -> void:
 		item.custom_minimum_size = Vector2(104, 60)
 	_add_button(controls, "BOWL", _on_bowl_pressed)
 	_add_button(controls, "SHOT", _on_shot_pressed)
+	_add_button(controls, "DIVE", _on_dive_pressed)
 	_add_button(controls, "CAMERA", _on_camera_pressed)
 
 func _add_button(parent: Node, label: String, callback: Callable) -> void:
@@ -186,14 +187,21 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		return
 	active_fielder = null
 	shot_outcome_resolved = true
-	run_system.finish()
 	var caught := is_instance_valid(active_ball) and active_ball.global_position.y >= 1.35
 	if caught:
+		run_system.finish()
 		fielder.play_pose("catching")
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "caught")
 		info_label.text = "CAUGHT! Wicket to the fielding side."
+	elif run_system.resolve_fielding_pickup():
+		batter.play_pose("diving")
+		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "run_out")
+		info_label.text = "RUN OUT! Fielder collected the ball before the crease."
 	else:
 		var total_runs: int = max(pending_shot_runs, run_system.completed_runs)
+		if run_system.completed_runs > 0:
+			batter.position.z = -7.0 if run_system.end_index == 1 else 2.1
+		run_system.finish()
 		match_state.add_runs(total_runs)
 		batter.play_pose("celebration" if total_runs >= 4 else "running")
 		info_label.text = "Ball fielded. %d runs scored." % total_runs
@@ -249,6 +257,14 @@ func _on_run_pressed() -> void:
 		info_label.text = "Running between wickets..."
 	else:
 		info_label.text = "Finish the current run before starting another."
+
+func _on_dive_pressed() -> void:
+	if not hit_registered or shot_outcome_resolved or not run_system.attempt_dive():
+		info_label.text = "Start a run before attempting a dive."
+		return
+	run_timer = min(run_timer, 0.35)
+	batter.play_pose("diving")
+	info_label.text = "DIVE! Batter stretches for the crease."
 
 func _on_boundary_pressed() -> void:
 	match_state.add_runs(4)
