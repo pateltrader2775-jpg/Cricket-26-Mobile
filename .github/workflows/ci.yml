@@ -61,5 +61,8 @@ jobs:
       - name: Run bowling variation tests
         run: godot --headless --path . --script res://tests/test_bowling_delivery.gd
 
+      - name: Run bowling run-up tests
+        run: godot --headless --path . --script res://tests/test_bowling_runup.gd
+
       - name: Launch practice scene smoke test
         run: godot --headless --path . --quit-after 5
