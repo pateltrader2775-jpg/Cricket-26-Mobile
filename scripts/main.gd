@@ -495,18 +495,29 @@ func _on_innings_complete() -> void:
 		innings_button.visible = false
 		info_label.text = "MATCH OVER — %s. Final score %s." % [match_state.get_result_text(), match_state.get_score_text()]
 
+func _configure_player(player: CricketPlayerModel, player_data: Dictionary, team_data: Dictionary, with_bat: bool) -> void:
+	if not is_instance_valid(player):
+		return
+	player.name = str(player_data.name)
+	player.jersey_number = int(player_data.jersey_number)
+	player.show_bat = with_bat
+	player.set_team_colors(team_data.primary, team_data.trim)
+
 func _on_next_innings_pressed() -> void:
 	if match_state.innings_number != 1 or not match_state.innings_over:
 		return
 	if not match_state.begin_second_innings(first_innings_total + 1):
 		return
 	innings_button.visible = false
-	var old_batter_color := batter.team_color
-	var old_batter_trim := batter.trim_color
-	batter.set_team_colors(Color(0.72, 0.12, 0.1), Color(0.95, 0.82, 0.25))
-	bowler.set_team_colors(old_batter_color, old_batter_trim)
-	for fielder in fielders:
-		fielder.set_team_colors(old_batter_color, old_batter_trim)
+	var previous_batting_team := batting_team_data
+	batting_team_data = bowling_team_data
+	bowling_team_data = previous_batting_team
+	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
+	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
+	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
+	for i in range(7):
+		_configure_player(fielders[i], bowling_team_data.roster[fielding_roster_indices[i]], bowling_team_data, false)
+	_configure_player(wicketkeeper, bowling_team_data.roster[4], bowling_team_data, false)
 	if is_instance_valid(active_ball):
 		active_ball.queue_free()
 	active_ball = null
