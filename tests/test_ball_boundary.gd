@@ -24,5 +24,15 @@ func _initialize() -> void:
 	aerial_ball.boundary_crossed.connect(func(is_six: bool): aerial_result.append(is_six))
 	aerial_ball._physics_process(0.016)
 	assert(aerial_result.size() == 1 and aerial_result[0], "Aerial boundary must be six")
-	print("PASS: boundary classification and one-shot signal")
+	var bounced_ball = BALL_SCRIPT.new()
+	root.add_child(bounced_ball)
+	bounced_ball.boundary_radius_x = 10.0
+	bounced_ball.boundary_radius_z = 12.0
+	bounced_ball.global_position = Vector3(10.1, 2.0, 0.0)
+	bounced_ball.has_bounced = true
+	var bounced_result: Array[bool] = []
+	bounced_ball.boundary_crossed.connect(func(is_six: bool): bounced_result.append(is_six))
+	bounced_ball._physics_process(0.016)
+	assert(bounced_result.size() == 1 and not bounced_result[0], "Ball that bounced before crossing must be four")
+	print("PASS: boundary classification, prior bounce and one-shot signal")
 	quit(0)
