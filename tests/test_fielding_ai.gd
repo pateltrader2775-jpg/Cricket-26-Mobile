@@ -18,6 +18,12 @@ func _initialize() -> void:
 	assert(fielder.global_position.x <= fielder.fielding_bounds.x)
 	fielder.stop_chasing()
 	assert(fielder.chase_target == null)
+	assert(fielder.get_node("RigRoot/FrontJerseyNumber").text == "7", "Player should display its default jersey number on the front")
+	assert(fielder.get_node("RigRoot/BackJerseyNumber").text == "7", "Player should display its jersey number on the back")
+	assert(fielder.get_node("RigRoot/ArmLeft/SleeveCuff") != null, "Player kit should include sleeve trim")
+	fielder.jersey_number = 18
+	fielder._rebuild()
+	assert(fielder.get_node("RigRoot/FrontJerseyNumber").text == "18", "Rebuilt player should use its configured jersey number")
 
 	var catch_events := 0
 	fielder.ball_caught.connect(func(_who: Node3D): catch_events += 1)
