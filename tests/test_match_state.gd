@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_completed_runs_before_run_out()
 	_test_chase_and_result()
 	_test_second_innings_and_target_not_reached()
+	_test_tied_match_result()
 	_test_extra_run_strike_rotation()
 	_test_invalid_inputs_and_reset()
 	print("PASS: expanded cricket rules tests")
@@ -112,6 +113,18 @@ func _test_second_innings_and_target_not_reached() -> void:
 	assert(not state.begin_second_innings(5))
 	state.queue_free()
 
+func _test_tied_match_result() -> void:
+	var state = _new_state(1)
+	assert(state.record_delivery(2))
+	for i in range(5):
+		assert(state.record_delivery(0))
+	assert(state.begin_second_innings(3))
+	assert(state.record_delivery(2))
+	for i in range(5):
+		assert(state.record_delivery(0))
+	assert(state.innings_over and state.result == "TIED")
+	assert(state.get_result_text() == "Match tied")
+	state.queue_free()
 func _test_extra_run_strike_rotation() -> void:
 	var state = _new_state(2)
 	assert(state.record_delivery(0, MatchStateScript.EXTRA_BYE, 1, 1))
