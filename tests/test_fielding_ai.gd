@@ -68,5 +68,12 @@ func _initialize() -> void:
 	keeper.queue_free()
 	fielder.play_pose("throwing")
 	assert(fielder.current_pose == "throwing", "Fielder must support a throw pose")
-	print("PASS: fielder interception, high catches, keeper catch/pickup reach, ground pickup, throw pose and chase reset")
+	assert(fielder.pose_elapsed == 0.0, "A new pose must reset its animation timer")
+	fielder._apply_pose()
+	var throw_windup: Vector3 = fielder._parts["arm_r"].rotation
+	fielder.pose_elapsed = 0.42
+	fielder._apply_pose()
+	var throw_followthrough: Vector3 = fielder._parts["arm_r"].rotation
+	assert(not throw_windup.is_equal_approx(throw_followthrough), "Throw animation must progress from wind-up to follow-through")
+	print("PASS: fielder interception, high catches, keeper catch/pickup reach, ground pickup, animated throw pose and chase reset")
 	quit(0)
