@@ -730,6 +730,14 @@ func _configure_player(player: CricketPlayerModel, player_data: Dictionary, team
 		bowler_stats = player_data
 	player.set_team_colors(team_data.primary, team_data.trim)
 
+func _reset_fielders_to_starting_positions() -> void:
+	var positions := [Vector3(-7.0, 0, -2.0), Vector3(7.0, 0, -2.0), Vector3(-11.0, 0, 6.0), Vector3(11.0, 0, 6.0), Vector3(0, 0, -13.0), Vector3(-16.0, 0, 1.0), Vector3(16.0, 0, 1.0)]
+	for i in range(7):
+		fielders[i].position = positions[i]
+		fielders[i].play_pose("idle")
+	wicketkeeper.position = Vector3(0.0, 0.0, 5.0)
+	wicketkeeper.play_pose("keeper_ready")
+
 func _on_next_innings_pressed() -> void:
 	if match_state.innings_number != 1 or not match_state.innings_over:
 		return
@@ -750,14 +758,32 @@ func _on_next_innings_pressed() -> void:
 	for i in range(7):
 		_configure_player(fielders[i], bowling_team_data.roster[fielding_roster_indices[i]], bowling_team_data, false)
 	_configure_player(wicketkeeper, bowling_team_data.roster[4], bowling_team_data, false)
+	if is_instance_valid(active_fielder):
+		active_fielder.stop_chasing()
+	active_fielder = null
+	for fielder in fielders:
+		fielder.stop_chasing()
 	if is_instance_valid(active_ball):
 		active_ball.queue_free()
 	active_ball = null
 	delivery_live = false
+	bowler_runup_active = false
+	ball_is_being_thrown = false
+	throw_release_pending = false
+	throw_release_timer = 0.0
+	throw_resolution_timer = 0.0
+	throw_target_wicket = null
 	hit_registered = false
 	shot_outcome_resolved = false
 	pending_shot_runs = 0
+	run_timer = 0.0
+	run_elapsed = 0.0
 	run_system.reset()
+	if is_instance_valid(batter_wicket):
+		batter_wicket.reset_wicket()
+	if is_instance_valid(bowler_wicket):
+		bowler_wicket.reset_wicket()
+	_reset_fielders_to_starting_positions()
 	batter.position = Vector3(0.0, 0.0, 2.1)
 	bowler.position = Vector3(0.0, 0.0, -7.0)
 	batter.play_pose("idle")
