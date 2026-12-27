@@ -1,0 +1,85 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/match_state.gd" id="2_match"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.035, 0.07, 0.10, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.65, 0.72, 0.82, 1)
+ambient_light_energy = 0.7
+
+[sub_resource type="BoxMesh" id="BoxMesh_Pitch"]
+size = Vector3(3.2, 0.3, 18)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_Ground"]
+size = Vector2(80, 80)
+
+[node name="Cricket26Mobile" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="MatchState" type="Node" parent="."]
+script = ExtResource("2_match")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -25, 0)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 8, 13)
+rotation_degrees = Vector3(-27, 0, 0)
+current = true
+
+[node name="Pitch" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.15, 0)
+mesh = SubResource("BoxMesh_Pitch")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.45, 0)
+mesh = SubResource("PlaneMesh_Ground")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="ScoreLabel" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 520.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 28
+text = "0/0  •  0.0 overs"
+
+[node name="InfoLabel" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 66.0
+offset_right = 700.0
+offset_bottom = 100.0
+theme_override_font_sizes/font_size = 18
+text = "Practice match — original prototype"
+
+[node name="Controls" type="HBoxContainer" parent="HUD"]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -90.0
+offset_right = 220.0
+offset_bottom = -24.0
+theme_override_constants/separation = 18
+
+[node name="RunButton" type="Button" parent="HUD/Controls"]
+custom_minimum_size = Vector2(130, 60)
+text = "RUN +1"
+
+[node name="BoundaryButton" type="Button" parent="HUD/Controls"]
+custom_minimum_size = Vector2(130, 60)
+text = "BOUNDARY +4"
+
+[node name="SixButton" type="Button" parent="HUD/Controls"]
+custom_minimum_size = Vector2(130, 60)
+text = "SIX +6"
