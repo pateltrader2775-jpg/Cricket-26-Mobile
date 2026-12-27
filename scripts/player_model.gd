@@ -7,7 +7,11 @@ class_name CricketPlayerModel
 @export var helmet_color := Color(0.06, 0.08, 0.12)
 @export var show_bat := true
 
+signal ball_collected(fielder: Node3D)
+
 var animation_time := 0.0
+var chase_target: Node3D
+@export var chase_speed := 8.0
 var current_pose := "idle"
 var _parts: Dictionary = {}
 var _materials: Dictionary = {}
@@ -19,6 +23,32 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	animation_time += delta
 	_apply_pose()
+	_update_chase(delta)
+
+func chase_ball(target: Node3D) -> void:
+	chase_target = target
+	play_pose("running")
+
+func stop_chasing() -> void:
+	chase_target = null
+	play_pose("idle")
+
+func _update_chase(delta: float) -> void:
+	if not is_instance_valid(chase_target):
+		chase_target = null
+		return
+	var direction := chase_target.global_position - global_position
+	direction.y = 0.0
+	if direction.length() <= 1.0:
+		var collected := chase_target
+		chase_target = null
+		play_pose("idle")
+		ball_collected.emit(self)
+		return
+	var step := direction.normalized()
+	global_position += step * chase_speed * delta
+	if step.length_squared() > 0.001:
+		look_at(global_position + step, Vector3.UP)
 
 func play_pose(pose_name: String) -> void:
 	if ["idle", "batting", "bowling", "running", "celebration"].has(pose_name):
