@@ -275,12 +275,28 @@ func _apply_pose() -> void:
 			if rig != null:
 				rig.rotation.y = -0.28 * loft_phase
 		"bowling":
-			left_arm.rotation.x = -1.2
-			right_arm.rotation.x = 1.35
-			left_arm.rotation.z = -0.5
-			right_arm.rotation.z = 0.45
-			left_leg.rotation.x = 0.4
-			right_leg.rotation.x = -0.35
+			# Gather, delivery stride, release and follow-through are blended over
+			# one compact action so the mobile rig stays lightweight.
+			var gather := smoothstep(0.0, 0.24, pose_elapsed)
+			var release := smoothstep(0.24, 0.68, pose_elapsed)
+			var follow := smoothstep(0.68, 1.08, pose_elapsed)
+			var gather_left := Vector3(-0.35, 0.0, -0.18)
+			var gather_right := Vector3(-1.25, 0.0, 0.62)
+			var release_left := Vector3(-1.7, 0.0, -0.58)
+			var release_right := Vector3(-2.65, 0.0, 0.16)
+			var finish_left := Vector3(-1.15, 0.0, -0.32)
+			var finish_right := Vector3(-2.0, 0.0, 0.05)
+			left_arm.rotation = Vector3(-0.15, 0.0, -0.08).lerp(gather_left, gather)
+			left_arm.rotation = left_arm.rotation.lerp(release_left, release)
+			left_arm.rotation = left_arm.rotation.lerp(finish_left, follow)
+			right_arm.rotation = Vector3(0.25, 0.0, 0.18).lerp(gather_right, gather)
+			right_arm.rotation = right_arm.rotation.lerp(release_right, release)
+			right_arm.rotation = right_arm.rotation.lerp(finish_right, follow)
+			left_leg.rotation.x = lerpf(0.0, -0.48, release)
+			right_leg.rotation.x = lerpf(0.0, 0.58, release)
+			if rig != null:
+				rig.rotation.x = lerpf(0.0, -0.16, release) + lerpf(0.0, 0.08, follow)
+				rig.rotation.y = lerpf(0.0, -0.12, release)
 		"running":
 			if rig != null:
 				rig.position.y = absf(sin(animation_time * 14.0)) * 0.045
