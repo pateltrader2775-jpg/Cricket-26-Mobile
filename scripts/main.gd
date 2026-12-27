@@ -6,6 +6,7 @@ const SHOT_RESOLVER = preload("res://scripts/cricket_shot.gd")
 const WICKET_SCENE: PackedScene = preload("res://scenes/wicket.tscn")
 const STADIUM_SCRIPT = preload("res://scripts/stadium.gd")
 const BOWLING_DELIVERY = preload("res://scripts/bowling_delivery.gd")
+const BATTING_SHOT = preload("res://scripts/batting_shot.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -28,6 +29,8 @@ var shot_outcome_resolved := false
 var run_system = preload("res://scripts/run_between_wickets.gd").new()
 var run_timer := 0.0
 var bowling_type_index := 0
+var batting_shot_index := 0
+var contact_window := 1.45
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -41,7 +44,7 @@ func _ready() -> void:
 	_create_wickets()
 	_create_players()
 	_on_score_changed(match_state.runs, match_state.wickets, match_state.legal_balls)
-	info_label.text = "BOWL to deliver • SHOT when the ball reaches the batter."
+	info_label.text = "BOWL to deliver • choose SHOT TYPE • tap SHOT at contact."
 
 
 func _process(delta: float) -> void:
@@ -123,6 +126,7 @@ func _add_gameplay_controls() -> void:
 	for item in controls.get_children():
 		item.custom_minimum_size = Vector2(104, 60)
 	_add_button(controls, "BOWL", _on_bowl_pressed)
+	_add_button(controls, "SHOT TYPE", _on_shot_type_pressed)
 	_add_button(controls, "SHOT", _on_shot_pressed)
 	_add_button(controls, "DIVE", _on_dive_pressed)
 	_add_button(controls, "CAMERA", _on_camera_pressed)
@@ -133,6 +137,11 @@ func _add_button(parent: Node, label: String, callback: Callable) -> void:
 	button.custom_minimum_size = Vector2(104, 60)
 	button.pressed.connect(callback)
 	parent.add_child(button)
+
+func _on_shot_type_pressed() -> void:
+	batting_shot_index = (batting_shot_index + 1) % BATTING_SHOT.get_profiles().size()
+	var selected: Dictionary = BATTING_SHOT.get_profile(batting_shot_index)
+	info_label.text = "Selected %s • %s" % [selected.name, selected.description]
 
 func _on_bowl_pressed() -> void:
 	if delivery_live or match_state.innings_over:
@@ -156,20 +165,26 @@ func _on_shot_pressed() -> void:
 	if not delivery_live or hit_registered or active_ball == null:
 		info_label.text = "Press BOWL first, then time your shot."
 		return
-	var bat_point := batter.to_global(Vector3(0.48, 0.9, 0.34))
-	var distance := active_ball.global_position.distance_to(bat_point)
-	if distance > 1.25:
-		info_label.text = "Too early or too late! Try again on the next delivery."
+	var bat_root := batter.to_global(Vector3(0.48, 0.9, 0.34))
+	var bat_tip := batter.to_global(Vector3(0.48, 0.28, 0.34))
+	var ball_position := active_ball.global_position
+	var closest_on_bat := Geometry3D.get_closest_point_to_segment(ball_position, bat_root, bat_tip)
+	var distance := ball_position.distance_to(closest_on_bat)
+	var speed_factor := clampf(active_ball.linear_velocity.length() / 12.0, 0.0, 1.0)
+	var allowed_contact := contact_window + speed_factor * 0.12
+	if distance > allowed_contact:
+		info_label.text = "Missed contact — adjust timing on the next delivery."
 		_finish_miss()
 		return
 	hit_registered = true
-	var shot_direction := Vector3(randf_range(-0.35, 0.35), 0.42, 1.0).normalized()
-	active_ball.apply_bat_hit(shot_direction, shot_power)
-	pending_shot_runs = SHOT_RESOLVER.resolve_runs(shot_power)
+	var shot_profile: Dictionary = BATTING_SHOT.get_profile(batting_shot_index)
+	var shot_direction: Vector3 = BATTING_SHOT.get_direction(shot_profile)
+	active_ball.apply_bat_hit(shot_direction, shot_profile.power)
+	pending_shot_runs = SHOT_RESOLVER.resolve_runs(shot_profile.power)
 	shot_outcome_resolved = false
 	_send_nearest_fielder_to_ball()
-	batter.play_pose("running")
-	info_label.text = "Timed contact! Fielders are chasing the ball."
+	batter.play_pose(shot_profile.pose)
+	info_label.text = "%s! %s side — fielders are chasing." % [shot_profile.name, shot_profile.direction]
 	delivery_live = false
 	_schedule_ball_cleanup()
 
