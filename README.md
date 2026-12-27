@@ -34,3 +34,7 @@ Fielder movement now predicts a short lead from ball velocity, slows near the pi
 
 ## Fielding, catches, and boundary outcomes
 Fielders distinguish a reachable airborne catch from a low ground pickup, using configurable catch height and reach thresholds. A successful catch stops the ball and records a caught dismissal. Boundary classification now tracks whether the ball bounced before crossing: an airborne first crossing is six, while a ball that has bounced is four even if it rises again. Ball motion is stopped after boundary scoring. These checks are covered by headless test cases; full fielding animations, rope-contact precision, and edge-case cricket laws remain in development.
+
+
+## Direct-hit fielding prototype
+After collecting the ball during an active run, the selected fielder now attempts a direct throw toward the striker's wicket. The ball uses physics to travel toward the stumps; a wicket impact during the live run records a run-out. The fielder has a dedicated throwing pose. The existing timed runner and dive remain simplified, and throw accuracy, relay throws, keeper involvement, and full crease adjudication still need refinement.
