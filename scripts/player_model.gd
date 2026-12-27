@@ -12,6 +12,9 @@ signal ball_collected(fielder: Node3D)
 var animation_time := 0.0
 var chase_target: Node3D
 @export var chase_speed := 8.0
+@export var pickup_radius := 0.85
+@export var prediction_time := 0.22
+@export var fielding_bounds := Vector2(22.0, 28.0)
 var current_pose := "idle"
 var _parts: Dictionary = {}
 var _materials: Dictionary = {}
@@ -26,6 +29,8 @@ func _process(delta: float) -> void:
 	_update_chase(delta)
 
 func chase_ball(target: Node3D) -> void:
+	if not is_instance_valid(target):
+		return
 	chase_target = target
 	play_pose("running")
 
@@ -37,16 +42,24 @@ func _update_chase(delta: float) -> void:
 	if not is_instance_valid(chase_target):
 		chase_target = null
 		return
-	var direction := chase_target.global_position - global_position
+	var target_position := chase_target.global_position
+	if chase_target is CricketBall:
+		var ball := chase_target as CricketBall
+		var horizontal_velocity := Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z)
+		target_position += horizontal_velocity * prediction_time
+	var direction := target_position - global_position
 	direction.y = 0.0
-	if direction.length() <= 1.0:
-		var collected := chase_target
+	var distance := direction.length()
+	if distance <= pickup_radius:
 		chase_target = null
 		play_pose("idle")
 		ball_collected.emit(self)
 		return
-	var step := direction.normalized()
-	global_position += step * chase_speed * delta
+	var step := direction / maxf(distance, 0.001)
+	var speed_scale := clampf(distance / 3.0, 0.45, 1.0)
+	global_position += step * chase_speed * speed_scale * delta
+	global_position.x = clampf(global_position.x, -fielding_bounds.x, fielding_bounds.x)
+	global_position.z = clampf(global_position.z, -fielding_bounds.y, fielding_bounds.y)
 	if step.length_squared() > 0.001:
 		look_at(global_position + step, Vector3.UP)
 
