@@ -7,6 +7,7 @@ const WICKET_SCENE: PackedScene = preload("res://scenes/wicket.tscn")
 const STADIUM_SCRIPT = preload("res://scripts/stadium.gd")
 const BOWLING_DELIVERY = preload("res://scripts/bowling_delivery.gd")
 const BATTING_SHOT = preload("res://scripts/batting_shot.gd")
+const SHOT_TIMING = preload("res://scripts/shot_timing.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -172,19 +173,21 @@ func _on_shot_pressed() -> void:
 	var distance := ball_position.distance_to(closest_on_bat)
 	var speed_factor := clampf(active_ball.linear_velocity.length() / 12.0, 0.0, 1.0)
 	var allowed_contact := contact_window + speed_factor * 0.12
-	if distance > allowed_contact:
+	var timing: Dictionary = SHOT_TIMING.assess(distance, allowed_contact)
+	if not timing.contact:
 		info_label.text = "Missed contact — adjust timing on the next delivery."
 		_finish_miss()
 		return
 	hit_registered = true
 	var shot_profile: Dictionary = BATTING_SHOT.get_profile(batting_shot_index)
 	var shot_direction: Vector3 = BATTING_SHOT.get_direction(shot_profile)
-	active_ball.apply_bat_hit(shot_direction, shot_profile.power)
-	pending_shot_runs = SHOT_RESOLVER.resolve_runs(shot_profile.power)
+	var effective_power: float = shot_profile.power * timing.multiplier
+	active_ball.apply_bat_hit(shot_direction, effective_power)
+	pending_shot_runs = SHOT_RESOLVER.resolve_runs(effective_power)
 	shot_outcome_resolved = false
 	_send_nearest_fielder_to_ball()
 	batter.play_pose(shot_profile.pose)
-	info_label.text = "%s! %s side — fielders are chasing." % [shot_profile.name, shot_profile.direction]
+	info_label.text = "%s timing! %s — %s side." % [timing.grade, shot_profile.name, shot_profile.direction]
 	delivery_live = false
 	_schedule_ball_cleanup()
 
