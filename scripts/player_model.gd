@@ -135,6 +135,7 @@ func _build_player() -> void:
 	_add_capsule(root, "Torso", Vector3(0, 1.48, 0), Vector3(0.46, 0.62, 0.28), "team")
 	_add_sphere(root, "ShoulderLeft", Vector3(-0.31, 1.78, 0), Vector3(0.2, 0.2, 0.2), "team")
 	_add_sphere(root, "ShoulderRight", Vector3(0.31, 1.78, 0), Vector3(0.2, 0.2, 0.2), "team")
+	_add_capsule(root, "Neck", Vector3(0, 1.91, 0), Vector3(0.12, 0.18, 0.13), "skin")
 	_add_capsule(root, "Head", Vector3(0, 2.13, 0), Vector3(0.25, 0.29, 0.24), "skin")
 	_add_sphere(root, "EarLeft", Vector3(-0.245, 2.13, 0), Vector3(0.065, 0.085, 0.07), "skin")
 	_add_sphere(root, "EarRight", Vector3(0.245, 2.13, 0), Vector3(0.065, 0.085, 0.07), "skin")
@@ -143,7 +144,14 @@ func _build_player() -> void:
 	_add_sphere(root, "Nose", Vector3(0, 2.105, 0.235), Vector3(0.045, 0.065, 0.045), "skin")
 	_add_sphere(root, "Helmet", Vector3(0, 2.31, -0.015), Vector3(0.29, 0.22, 0.28), "helmet")
 	_add_box(root, "HelmetPeak", Vector3(0, 2.2, 0.22), Vector3(0.38, 0.045, 0.28), "helmet")
-	_add_box(root, "HelmetGrill", Vector3(0, 2.05, 0.22), Vector3(0.36, 0.2, 0.035), "rubber")
+	_add_box(root, "HelmetSideGuardLeft", Vector3(-0.25, 2.07, 0.1), Vector3(0.045, 0.28, 0.12), "helmet")
+	_add_box(root, "HelmetSideGuardRight", Vector3(0.25, 2.07, 0.1), Vector3(0.045, 0.28, 0.12), "helmet")
+	for bar_index in range(5):
+		var bar_x := -0.14 + float(bar_index) * 0.07
+		_add_box(root, "HelmetGrillVertical%d" % bar_index, Vector3(bar_x, 2.055, 0.245), Vector3(0.018, 0.2, 0.025), "rubber")
+	for bar_index in range(3):
+		var bar_y := 1.99 + float(bar_index) * 0.065
+		_add_box(root, "HelmetGrillHorizontal%d" % bar_index, Vector3(0, bar_y, 0.245), Vector3(0.32, 0.018, 0.025), "rubber")
 
 	var arm_l := _make_pivot(root, "ArmLeft", Vector3(-0.39, 1.76, 0))
 	_add_limb(arm_l, "UpperArm", Vector3(0, -0.22, 0), Vector3(0.14, 0.34, 0.14), "team")
@@ -170,12 +178,21 @@ func _build_player() -> void:
 	_add_box(leg_r, "Shoe", Vector3(0, -0.98, 0.12), Vector3(0.23, 0.12, 0.38), "shoe")
 	_parts["leg_r"] = leg_r
 
+	_add_box(root, "JerseyCollar", Vector3(0, 1.91, 0.015), Vector3(0.2, 0.055, 0.25), "trim")
 	_add_box(root, "ChestStripe", Vector3(0, 1.61, 0.145), Vector3(0.48, 0.055, 0.025), "trim")
+	_add_box(root, "ChestSeamLeft", Vector3(-0.205, 1.49, 0.147), Vector3(0.018, 0.22, 0.02), "trim")
+	_add_box(root, "ChestSeamRight", Vector3(0.205, 1.49, 0.147), Vector3(0.018, 0.22, 0.02), "trim")
 	_add_box(root, "WaistBand", Vector3(0, 1.13, 0), Vector3(0.43, 0.1, 0.29), "trim")
 	_add_jersey_number(root, "FrontJerseyNumber", Vector3(0.0, 1.48, 0.292), 0.0028, 36, false)
 	_add_jersey_number(root, "BackJerseyNumber", Vector3(0.0, 1.52, -0.292), 0.0032, 48, true)
 	_add_box(arm_l, "SleeveCuff", Vector3(0, -0.39, 0), Vector3(0.155, 0.065, 0.155), "trim")
 	_add_box(arm_r, "SleeveCuff", Vector3(0, -0.39, 0), Vector3(0.155, 0.065, 0.155), "trim")
+	_add_box(leg_l, "PadStrapUpper", Vector3(0, -0.43, 0.09), Vector3(0.18, 0.035, 0.035), "rubber")
+	_add_box(leg_l, "PadStrapLower", Vector3(0, -0.72, 0.09), Vector3(0.18, 0.035, 0.035), "rubber")
+	_add_box(leg_r, "PadStrapUpper", Vector3(0, -0.43, 0.09), Vector3(0.18, 0.035, 0.035), "rubber")
+	_add_box(leg_r, "PadStrapLower", Vector3(0, -0.72, 0.09), Vector3(0.18, 0.035, 0.035), "rubber")
+	_add_box(leg_l, "ShoeSole", Vector3(0, -1.045, 0.12), Vector3(0.24, 0.035, 0.39), "rubber")
+	_add_box(leg_r, "ShoeSole", Vector3(0, -1.045, 0.12), Vector3(0.24, 0.035, 0.39), "rubber")
 
 	if show_bat:
 		var bat := Node3D.new()
