@@ -22,6 +22,11 @@ func complete_run() -> bool:
 	end_index = 1 - end_index
 	return true
 
+func throw_target_is_batter_end() -> bool:
+	# The batter starts at the batter end (index 0) and runs to the opposite end.
+	# After each completed run, the target alternates with end_index.
+	return end_index == 1
+
 func attempt_dive() -> bool:
 	if not running or diving:
 		return false
