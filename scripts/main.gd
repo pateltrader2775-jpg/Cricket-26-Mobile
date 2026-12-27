@@ -64,6 +64,7 @@ var batting_team_id := "coastal_comets"
 var bowling_team_id := "metro_falcons"
 var batting_team_select: OptionButton
 var bowling_team_select: OptionButton
+var overs_select: OptionButton
 var team_ids: Array[String] = []
 var custom_team_data: Dictionary = {}
 var custom_team_counter := 0
@@ -90,7 +91,7 @@ func _ready() -> void:
 	_create_wickets()
 	_create_players()
 	_on_score_changed(match_state.runs, match_state.wickets, match_state.legal_balls)
-	info_label.text = "BOWL to deliver • choose SHOT TYPE • tap SHOT at contact."
+	info_label.text = "%s batting against %s • %d overs. Choose teams and match length before the first delivery." % [batting_team_data.name, bowling_team_data.name, match_state.overs_limit]
 
 
 func _process(delta: float) -> void:
@@ -265,7 +266,7 @@ func _add_team_selectors() -> void:
 	panel.name = "TeamSelectors"
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
-	panel.offset_left = -650.0
+	panel.offset_left = -790.0
 	panel.offset_right = -20.0
 	panel.offset_top = 18.0
 	panel.offset_bottom = 62.0
@@ -283,6 +284,17 @@ func _add_team_selectors() -> void:
 	bowling_team_select = OptionButton.new()
 	bowling_team_select.custom_minimum_size = Vector2(180, 42)
 	panel.add_child(bowling_team_select)
+	var overs_label := Label.new()
+	overs_label.text = "OVERS"
+	panel.add_child(overs_label)
+	overs_select = OptionButton.new()
+	overs_select.custom_minimum_size = Vector2(90, 42)
+	for overs in [2, 5, 10, 20]:
+		overs_select.add_item(str(overs))
+		overs_select.set_item_metadata(overs_select.item_count - 1, overs)
+	panel.add_child(overs_select)
+	overs_select.select(0)
+	overs_select.item_selected.connect(_on_overs_selected)
 	for team_id in team_ids:
 		var team: Dictionary = _get_team_data(team_id)
 		batting_team_select.add_item(team.name)
@@ -389,6 +401,12 @@ func _on_custom_team_confirmed() -> void:
 	bowling_team_select.set_item_metadata(index, custom_id)
 	info_label.text = "Saved %s. Select it as batting or fielding side." % team_name
 
+func _on_overs_selected(index: int) -> void:
+	if match_state.legal_balls > 0 or match_state.runs > 0 or match_state.wickets > 0:
+		return
+	match_state.overs_limit = int(overs_select.get_item_metadata(index))
+	info_label.text = "%s batting against %s • %d overs." % [batting_team_data.name, bowling_team_data.name, match_state.overs_limit]
+
 func _on_batting_team_selected(index: int) -> void:
 	if match_state.legal_balls > 0 or match_state.runs > 0 or match_state.wickets > 0 or match_state.innings_number > 1:
 		batting_team_select.select(last_batting_selection)
@@ -462,6 +480,7 @@ func _on_bowl_pressed() -> void:
 	if match_state.legal_balls == 0 and match_state.runs == 0 and match_state.wickets == 0:
 		batting_team_select.disabled = true
 		bowling_team_select.disabled = true
+		overs_select.disabled = true
 		custom_team_button.disabled = true
 	if is_instance_valid(batter_wicket):
 		batter_wicket.reset_wicket()
