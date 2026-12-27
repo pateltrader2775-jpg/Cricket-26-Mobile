@@ -151,6 +151,7 @@ func _create_fielders() -> void:
 	add_child(wicketkeeper)
 	wicketkeeper.ball_collected.connect(_on_fielder_collected_ball)
 	wicketkeeper.ball_caught.connect(_on_fielder_caught_ball)
+	wicketkeeper.play_pose("keeper_ready")
 	fielders.append(wicketkeeper)
 
 func _create_pitch_collision() -> void:
