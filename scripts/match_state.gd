@@ -138,7 +138,7 @@ func _update_state() -> void:
 func _finish_innings() -> void:
 	if not innings_over:
 		if target_runs > 0 and runs < target_runs:
-			result = "TARGET_NOT_REACHED"
+			result = "TIED" if runs == target_runs - 1 else "TARGET_NOT_REACHED"
 		innings_over = true
 		innings_complete.emit()
 
@@ -162,6 +162,8 @@ func get_result_text() -> String:
 			return "Chase successful"
 		"TARGET_NOT_REACHED":
 			return "Target not reached"
+		"TIED":
+			return "Match tied"
 		"ALL_OUT":
 			return "All out"
 		"OVERS_COMPLETE":
