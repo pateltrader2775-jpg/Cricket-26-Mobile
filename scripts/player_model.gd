@@ -76,7 +76,8 @@ func _build_materials() -> void:
 		"pad": _mat(Color(0.88, 0.89, 0.86), 0.65),
 		"shoe": _mat(Color(0.08, 0.09, 0.11), 0.4),
 		"bat": _mat(Color(0.68, 0.43, 0.19), 0.35),
-		"rubber": _mat(Color(0.13, 0.14, 0.16), 0.7)
+		"rubber": _mat(Color(0.13, 0.14, 0.16), 0.7),
+		"face_detail": _mat(Color(0.12, 0.07, 0.045), 0.55)
 	}
 
 func _mat(color: Color, roughness: float) -> StandardMaterial3D:
@@ -95,6 +96,11 @@ func _build_player() -> void:
 	_add_sphere(root, "ShoulderLeft", Vector3(-0.31, 1.78, 0), Vector3(0.2, 0.2, 0.2), "team")
 	_add_sphere(root, "ShoulderRight", Vector3(0.31, 1.78, 0), Vector3(0.2, 0.2, 0.2), "team")
 	_add_capsule(root, "Head", Vector3(0, 2.13, 0), Vector3(0.25, 0.29, 0.24), "skin")
+	_add_sphere(root, "EarLeft", Vector3(-0.245, 2.13, 0), Vector3(0.065, 0.085, 0.07), "skin")
+	_add_sphere(root, "EarRight", Vector3(0.245, 2.13, 0), Vector3(0.065, 0.085, 0.07), "skin")
+	_add_sphere(root, "EyeLeft", Vector3(-0.085, 2.17, 0.205), Vector3(0.035, 0.028, 0.018), "face_detail")
+	_add_sphere(root, "EyeRight", Vector3(0.085, 2.17, 0.205), Vector3(0.035, 0.028, 0.018), "face_detail")
+	_add_sphere(root, "Nose", Vector3(0, 2.105, 0.235), Vector3(0.045, 0.065, 0.045), "skin")
 	_add_sphere(root, "Helmet", Vector3(0, 2.31, -0.015), Vector3(0.29, 0.22, 0.28), "helmet")
 	_add_box(root, "HelmetPeak", Vector3(0, 2.2, 0.22), Vector3(0.38, 0.045, 0.28), "helmet")
 	_add_box(root, "HelmetGrill", Vector3(0, 2.05, 0.22), Vector3(0.36, 0.2, 0.035), "rubber")
@@ -129,8 +135,8 @@ func _build_player() -> void:
 	if show_bat:
 		var bat := Node3D.new()
 		bat.name = "Bat"
-		bat.position = Vector3(0.55, 0.82, 0.1)
-		root.add_child(bat)
+		bat.position = Vector3(0, -0.82, 0.08)
+		arm_r.add_child(bat)
 		_add_box(bat, "Blade", Vector3(0, -0.26, 0), Vector3(0.12, 0.56, 0.055), "bat")
 		_add_box(bat, "Handle", Vector3(0, 0.12, 0), Vector3(0.055, 0.24, 0.055), "rubber")
 		_parts["bat"] = bat
