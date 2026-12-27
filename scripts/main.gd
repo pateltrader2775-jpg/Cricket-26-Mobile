@@ -3,6 +3,8 @@ extends Node3D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player_model.tscn")
 const BALL_SCENE: PackedScene = preload("res://scenes/cricket_ball.tscn")
 const SHOT_RESOLVER = preload("res://scripts/cricket_shot.gd")
+const WICKET_SCENE: PackedScene = preload("res://scenes/wicket.tscn")
+const STADIUM_SCRIPT = preload("res://scripts/stadium.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -16,6 +18,9 @@ var close_camera := false
 var shot_power := 22.0
 var delivery_live := false
 var hit_registered := false
+var fielders: Array[CricketPlayerModel] = []
+var batter_wicket: Node3D
+var bowler_wicket: Node3D
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -25,9 +30,48 @@ func _ready() -> void:
 	$HUD/Controls/SixButton.pressed.connect(_on_six_pressed)
 	_add_gameplay_controls()
 	_create_pitch_collision()
+	_create_stadium()
+	_create_wickets()
 	_create_players()
 	_on_score_changed(match_state.runs, match_state.wickets, match_state.legal_balls)
 	info_label.text = "BOWL to deliver • SHOT when the ball reaches the batter."
+
+
+func _create_stadium() -> void:
+	var stadium := STADIUM_SCRIPT.new()
+	stadium.name = "Stadium"
+	add_child(stadium)
+
+func _create_wickets() -> void:
+	batter_wicket = WICKET_SCENE.instantiate()
+	batter_wicket.name = "BatterWicket"
+	batter_wicket.position = Vector3(0, 0, 3.25)
+	add_child(batter_wicket)
+	bowler_wicket = WICKET_SCENE.instantiate()
+	bowler_wicket.name = "BowlerWicket"
+	bowler_wicket.position = Vector3(0, 0, -8.15)
+	add_child(bowler_wicket)
+
+func _create_fielders() -> void:
+	var positions := [
+		Vector3(-7.0, 0, -2.0),
+		Vector3(7.0, 0, -2.0),
+		Vector3(-11.0, 0, 6.0),
+		Vector3(11.0, 0, 6.0),
+		Vector3(0, 0, -13.0),
+		Vector3(-16.0, 0, 1.0),
+		Vector3(16.0, 0, 1.0)
+	]
+	for i in range(positions.size()):
+		var fielder := PLAYER_SCENE.instantiate() as CricketPlayerModel
+		fielder.name = "Fielder%d" % (i + 1)
+		fielder.show_bat = false
+		fielder.team_color = Color(0.72, 0.12, 0.1)
+		fielder.trim_color = Color(0.95, 0.82, 0.25)
+		fielder.position = positions[i]
+		fielder.rotation.y = positions[i].x * 0.04
+		add_child(fielder)
+		fielders.append(fielder)
 
 func _create_pitch_collision() -> void:
 	var floor_body := StaticBody3D.new()
@@ -53,6 +97,7 @@ func _create_players() -> void:
 	bowler.position = Vector3(0, 0, -7.0)
 	bowler.rotation_degrees.y = 180
 	add_child(bowler)
+	_create_fielders()
 	_update_camera()
 
 func _add_gameplay_controls() -> void:
