@@ -12,7 +12,7 @@ func _run() -> void:
 	assert(player.get_node_or_null("RigRoot") != null)
 	assert(player.get_node_or_null("RigRoot/Head") != null)
 	assert(player.get_node_or_null("RigRoot/Helmet") != null)
-	assert(player.get_node_or_null("RigRoot/Bat") != null)
+	assert(player.get_node_or_null("RigRoot/ArmRight/Bat") != null)
 	player.play_pose("batting")
 	assert(player.current_pose == "batting")
 	player.play_pose("running")
