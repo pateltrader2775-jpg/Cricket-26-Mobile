@@ -428,7 +428,7 @@ func _on_dive_pressed() -> void:
 	if not hit_registered or shot_outcome_resolved or not run_system.attempt_dive():
 		info_label.text = "Start a run before attempting a dive."
 		return
-	run_duration = run_elapsed + 0.35
+	run_duration = 0.35
 	run_start_position = batter.position
 	run_elapsed = 0.0
 	run_timer = 0.35
