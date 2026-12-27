@@ -79,6 +79,7 @@ var custom_team_trim_picker: ColorPickerButton
 var last_batting_selection := 0
 var last_bowling_selection := 1
 var first_innings_total := 0
+var cleanup_pending := false
 var innings_button: Button
 var scorecard = SCORECARD_SCRIPT.new()
 var first_innings_scorecard: Dictionary = {}
@@ -489,7 +490,7 @@ func _on_shot_type_pressed() -> void:
 	info_label.text = "Selected %s • %s" % [selected.name, selected.description]
 
 func _on_bowl_pressed() -> void:
-	if delivery_live or match_state.innings_over:
+	if delivery_live or match_state.innings_over or cleanup_pending:
 		return
 	if match_state.legal_balls == 0 and match_state.runs == 0 and match_state.wickets == 0:
 		batting_team_select.disabled = true
@@ -653,6 +654,9 @@ func _finish_miss() -> void:
 	_schedule_ball_cleanup()
 
 func _schedule_ball_cleanup() -> void:
+	if cleanup_pending:
+		return
+	cleanup_pending = true
 	await get_tree().create_timer(2.2).timeout
 	if pending_shot_runs > 0 and not shot_outcome_resolved:
 		run_system.finish()
@@ -686,6 +690,7 @@ func _schedule_ball_cleanup() -> void:
 	throw_target_wicket = null
 	batter.play_pose("idle")
 	bowler.play_pose("idle")
+	cleanup_pending = false
 
 func _on_camera_pressed() -> void:
 	close_camera = not close_camera
@@ -764,7 +769,7 @@ func _reset_fielders_to_starting_positions() -> void:
 	wicketkeeper.play_pose("keeper_ready")
 
 func _on_next_innings_pressed() -> void:
-	if match_state.innings_number != 1 or not match_state.innings_over:
+	if cleanup_pending or match_state.innings_number != 1 or not match_state.innings_over:
 		return
 	if not match_state.begin_second_innings(first_innings_total + 1):
 		return
