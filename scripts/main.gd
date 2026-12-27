@@ -112,6 +112,7 @@ func _create_fielders() -> void:
 		fielder.rotation.y = positions[i].x * 0.04
 		add_child(fielder)
 		fielder.ball_collected.connect(_on_fielder_collected_ball)
+		fielder.ball_caught.connect(_on_fielder_caught_ball)
 		fielders.append(fielder)
 
 func _create_pitch_collision() -> void:
@@ -245,13 +246,7 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		return
 	active_fielder = null
 	shot_outcome_resolved = true
-	var caught := is_instance_valid(active_ball) and active_ball.global_position.y >= 1.35
-	if caught:
-		run_system.finish()
-		fielder.play_pose("catching")
-		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "caught")
-		info_label.text = "CAUGHT! Wicket to the fielding side."
-	elif run_system.resolve_fielding_pickup():
+	if run_system.resolve_fielding_pickup():
 		batter.play_pose("diving")
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "run_out")
 		info_label.text = "RUN OUT! Fielder collected the ball before the crease."
@@ -263,6 +258,20 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		match_state.add_runs(total_runs)
 		batter.play_pose("celebration" if total_runs >= 4 else "running")
 		info_label.text = "Ball fielded. %d runs scored." % total_runs
+
+func _on_fielder_caught_ball(fielder: Node3D) -> void:
+	if fielder != active_fielder or shot_outcome_resolved or match_state.innings_over:
+		return
+	active_fielder = null
+	shot_outcome_resolved = true
+	pending_shot_runs = 0
+	run_system.finish()
+	if is_instance_valid(active_ball):
+		active_ball.freeze = true
+		active_ball.linear_velocity = Vector3.ZERO
+		active_ball.angular_velocity = Vector3.ZERO
+	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "caught")
+	info_label.text = "CAUGHT! Fielder held the ball cleanly."
 
 func _finish_miss() -> void:
 	delivery_live = false
