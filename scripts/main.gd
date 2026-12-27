@@ -10,6 +10,7 @@ const BATTING_SHOT = preload("res://scripts/batting_shot.gd")
 const SHOT_TIMING = preload("res://scripts/shot_timing.gd")
 const SHOT_PLACEMENT = preload("res://scripts/shot_placement.gd")
 const BOWLING_RUNUP = preload("res://scripts/bowling_runup.gd")
+const TEAM_ROSTER = preload("res://scripts/team_roster.gd")
 
 @onready var match_state: MatchState = $MatchState
 @onready var score_label: Label = $HUD/ScoreLabel
@@ -55,6 +56,8 @@ var bowler_runup_elapsed := 0.0
 var bowler_runup_start := Vector3(0.0, 0.0, -7.0)
 var bowler_runup_end := Vector3(0.0, 0.0, -6.45)
 var pending_bowling_profile: Dictionary = {}
+var batting_team_data: Dictionary = {}
+var bowling_team_data: Dictionary = {}
 var first_innings_total := 0
 var innings_button: Button
 
@@ -166,12 +169,15 @@ func _create_fielders() -> void:
 		Vector3(-16.0, 0, 1.0),
 		Vector3(16.0, 0, 1.0)
 	]
+	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
 	for i in range(positions.size()):
 		var fielder := PLAYER_SCENE.instantiate() as CricketPlayerModel
-		fielder.name = "Fielder%d" % (i + 1)
+		var roster_player: Dictionary = bowling_team_data.roster[fielding_roster_indices[i]]
+		fielder.name = roster_player.name
 		fielder.show_bat = false
-		fielder.team_color = Color(0.72, 0.12, 0.1)
-		fielder.trim_color = Color(0.95, 0.82, 0.25)
+		fielder.jersey_number = roster_player.jersey_number
+		fielder.team_color = bowling_team_data.primary
+		fielder.trim_color = bowling_team_data.trim
 		fielder.position = positions[i]
 		fielder.rotation.y = positions[i].x * 0.04
 		add_child(fielder)
@@ -179,11 +185,13 @@ func _create_fielders() -> void:
 		fielder.ball_caught.connect(_on_fielder_caught_ball)
 		fielders.append(fielder)
 	wicketkeeper = PLAYER_SCENE.instantiate() as CricketPlayerModel
-	wicketkeeper.name = "Wicketkeeper"
+	var keeper_player: Dictionary = bowling_team_data.roster[4]
+	wicketkeeper.name = keeper_player.name
 	wicketkeeper.show_bat = false
+	wicketkeeper.jersey_number = keeper_player.jersey_number
 	wicketkeeper.is_wicketkeeper = true
-	wicketkeeper.team_color = Color(0.72, 0.12, 0.1)
-	wicketkeeper.trim_color = Color(0.95, 0.82, 0.25)
+	wicketkeeper.team_color = bowling_team_data.primary
+	wicketkeeper.trim_color = bowling_team_data.trim
 	wicketkeeper.position = Vector3(0.0, 0.0, 5.0)
 	add_child(wicketkeeper)
 	wicketkeeper.ball_collected.connect(_on_fielder_collected_ball)
@@ -203,15 +211,23 @@ func _create_pitch_collision() -> void:
 	add_child(floor_body)
 
 func _create_players() -> void:
+	batting_team_data = TEAM_ROSTER.get_team("coastal_comets")
+	bowling_team_data = TEAM_ROSTER.get_team("metro_falcons")
+	var batter_data: Dictionary = batting_team_data.roster[0]
+	var bowler_data: Dictionary = bowling_team_data.roster[6]
 	batter = PLAYER_SCENE.instantiate() as CricketPlayerModel
-	batter.name = "Batter"
+	batter.name = batter_data.name
+	batter.jersey_number = batter_data.jersey_number
+	batter.team_color = batting_team_data.primary
+	batter.trim_color = batting_team_data.trim
 	batter.position = Vector3(0, 0, 2.1)
 	add_child(batter)
 	bowler = PLAYER_SCENE.instantiate() as CricketPlayerModel
-	bowler.name = "Bowler"
+	bowler.name = bowler_data.name
+	bowler.jersey_number = bowler_data.jersey_number
 	bowler.show_bat = false
-	bowler.team_color = Color(0.72, 0.12, 0.1)
-	bowler.trim_color = Color(0.95, 0.82, 0.25)
+	bowler.team_color = bowling_team_data.primary
+	bowler.trim_color = bowling_team_data.trim
 	bowler.position = Vector3(0, 0, -7.0)
 	bowler.rotation_degrees.y = 180
 	add_child(bowler)
