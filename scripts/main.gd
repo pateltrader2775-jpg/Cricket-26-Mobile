@@ -34,6 +34,7 @@ var bowling_type_index := 0
 var batting_shot_index := 0
 var contact_window := 1.45
 var ball_is_being_thrown := false
+var throw_target_wicket: CricketWicket
 @export var fielder_throw_speed := 24.0
 
 func _ready() -> void:
@@ -79,16 +80,17 @@ func _create_wickets() -> void:
 	bowler_wicket.wicket_broken.connect(_on_wicket_broken.bind(bowler_wicket))
 
 func _on_wicket_broken(wicket: CricketWicket) -> void:
-	if wicket != batter_wicket:
-		return
-	if ball_is_being_thrown and run_system.running and not match_state.innings_over:
+	if ball_is_being_thrown and wicket == throw_target_wicket and run_system.running and not match_state.innings_over:
 		ball_is_being_thrown = false
 		shot_outcome_resolved = true
 		pending_shot_runs = 0
 		run_system.finish()
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, true, "run_out")
+		throw_target_wicket = null
 		info_label.text = "RUN OUT! The fielder's throw hit the stumps."
 		_schedule_ball_cleanup()
+		return
+	if wicket != batter_wicket:
 		return
 	if not delivery_live or shot_outcome_resolved or match_state.innings_over:
 		return
@@ -262,7 +264,8 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		return
 	active_fielder = null
 	if run_system.running and is_instance_valid(active_ball):
-		var target := batter_wicket.global_position + Vector3(0.0, 0.85, 0.0)
+		throw_target_wicket = bowler_wicket if run_system.end_index == 0 else batter_wicket
+		var target := throw_target_wicket.global_position + Vector3(0.0, 0.85, 0.0)
 		var throw_direction := (target - active_ball.global_position).normalized()
 		active_ball.freeze = false
 		active_ball.linear_velocity = throw_direction * fielder_throw_speed
@@ -324,6 +327,7 @@ func _schedule_ball_cleanup() -> void:
 		active_ball.queue_free()
 	active_ball = null
 	ball_is_being_thrown = false
+	throw_target_wicket = null
 	batter.play_pose("idle")
 	bowler.play_pose("idle")
 
