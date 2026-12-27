@@ -653,6 +653,13 @@ func _finish_miss() -> void:
 	match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, 0, false, "")
 	_schedule_ball_cleanup()
 
+func _sync_batter_to_striker_end() -> void:
+	if not is_instance_valid(batter):
+		return
+	# MatchState uses end 0 for the initial striker crease and end 1 for the far crease.
+	batter.position = Vector3(batter.position.x, 0.0, -7.0 if match_state.batting_end == 1 else 2.1)
+
+
 func _schedule_ball_cleanup() -> void:
 	if cleanup_pending:
 		return
@@ -680,9 +687,9 @@ func _schedule_ball_cleanup() -> void:
 		if not match_state.innings_over and batting_roster_index + 1 < batting_team_data.roster.size():
 			batting_roster_index += 1
 			_configure_player(batter, batting_team_data.roster[batting_roster_index], batting_team_data, true)
-			batter.position = Vector3(0.0, 0.0, 2.1)
 			info_label.text = "Next batter: %s." % batter.name
 		wicket_fell_this_delivery = false
+	_sync_batter_to_striker_end()
 	ball_is_being_thrown = false
 	throw_resolution_timer = 0.0
 	throw_release_timer = 0.0
