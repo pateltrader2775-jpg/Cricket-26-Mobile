@@ -11,6 +11,7 @@ var swing_acceleration: float = 0.0
 @export var ground_speed_cutoff := 0.22
 var boundary_triggered := false
 var grounded := false
+var has_bounced := false
 
 signal boundary_crossed(is_six: bool)
 
@@ -26,6 +27,7 @@ func _ready() -> void:
 func bowl(velocity: Vector3, spin: Vector3 = Vector3.ZERO, swing: float = 0.0) -> void:
 	boundary_triggered = false
 	grounded = false
+	has_bounced = false
 	linear_velocity = velocity
 	angular_velocity = spin * spin_strength
 	swing_acceleration = swing
@@ -44,7 +46,7 @@ func _physics_process(_delta: float) -> void:
 	var normalized_z := global_position.z / boundary_radius_z
 	if normalized_x * normalized_x + normalized_z * normalized_z >= 1.0:
 		boundary_triggered = true
-		boundary_crossed.emit(global_position.y > 1.5)
+		boundary_crossed.emit(not has_bounced and global_position.y > 1.5)
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	grounded = false
@@ -54,6 +56,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var normal := state.get_contact_local_normal(i)
 		if normal.y > 0.65:
 			grounded = true
+			if state.linear_velocity.y < -0.2:
+				has_bounced = true
 			if state.linear_velocity.y < 0.0:
 				state.linear_velocity.y = absf(state.linear_velocity.y) * bounce_factor
 	if grounded:
