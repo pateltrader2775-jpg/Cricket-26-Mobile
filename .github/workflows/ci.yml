@@ -32,3 +32,6 @@ jobs:
 
       - name: Run shot outcome tests
         run: godot --headless --path . --script res://tests/test_cricket_shot.gd
+
+      - name: Launch practice scene smoke test
+        run: godot --headless --path . --quit-after 5
