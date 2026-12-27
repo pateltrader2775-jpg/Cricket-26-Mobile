@@ -70,6 +70,11 @@ func _test_wickets_and_dismissal_restrictions() -> void:
 	assert(not state.record_delivery(1))
 	state.queue_free()
 
+	var catch_state = _new_state(2, 10)
+	assert(catch_state.record_delivery(0, "none", 0, 0, true, "caught"))
+	assert(catch_state.wickets == 1 and catch_state.legal_balls == 1)
+	catch_state.queue_free()
+
 func _test_chase_and_result() -> void:
 	var state = _new_state(2)
 	assert(state.start_chase(5))
