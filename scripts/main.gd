@@ -62,8 +62,6 @@ func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
 	match_state.innings_complete.connect(_on_innings_complete)
 	$HUD/Controls/RunButton.pressed.connect(_on_run_pressed)
-	$HUD/Controls/BoundaryButton.pressed.connect(_on_boundary_pressed)
-	$HUD/Controls/SixButton.pressed.connect(_on_six_pressed)
 	_add_gameplay_controls()
 	_create_pitch_collision()
 	_create_stadium()
@@ -223,7 +221,7 @@ func _create_players() -> void:
 func _add_gameplay_controls() -> void:
 	var controls: HBoxContainer = $HUD/Controls
 	for item in controls.get_children():
-		item.custom_minimum_size = Vector2(104, 60)
+		item.custom_minimum_size = Vector2(104, 56)
 	_add_button(controls, "BOWL", _on_bowl_pressed)
 	_add_button(controls, "SHOT TYPE", _on_shot_type_pressed)
 	_add_button(controls, "SHOT", _on_shot_pressed)
@@ -235,7 +233,7 @@ func _add_gameplay_controls() -> void:
 func _add_button(parent: Node, label: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = label
-	button.custom_minimum_size = Vector2(104, 60)
+	button.custom_minimum_size = Vector2(104, 56)
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
@@ -469,7 +467,8 @@ func _on_six_pressed() -> void:
 	match_state.add_runs(6)
 
 func _on_score_changed(runs: int, wickets: int, balls: int) -> void:
-	score_label.text = "%d/%d   •   %d.%d overs" % [runs, wickets, int(balls / 6), balls % 6]
+	var target_text := "   •   Target %d" % match_state.target_runs if match_state.innings_number == 2 else ""
+	score_label.text = "%d/%d   •   %d.%d overs%s" % [runs, wickets, int(balls / 6), balls % 6, target_text]
 
 func _on_innings_complete() -> void:
 	if match_state.innings_number == 1:
