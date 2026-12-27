@@ -9,7 +9,7 @@ An original Android-first 3D cricket game built with Godot 4. Not affiliated wit
 - Touch-first batting, bowling, running, and fielding.
 
 ## Status
-Playable practice foundation: procedural batter/bowler and seven fielders, a lightweight generated stadium, physics-based wicket pieces and ball, basic timed batting input, two camera views, innings-state logic, and headless CI checks. This remains an early prototype, not a complete or device-verified game.
+Playable practice foundation: procedural batter/bowler and seven fielders, a lightweight generated stadium, physics-based wicket pieces and ball, basic timed batting input, two camera views, innings-state logic, a timed running-between-wickets prototype, and headless CI checks. This remains an early prototype, not a complete or device-verified game.
 
 ## Roadmap
 1. Match rules, innings, overs, wickets, scoring.
