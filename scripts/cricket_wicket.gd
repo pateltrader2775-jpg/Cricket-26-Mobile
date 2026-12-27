@@ -70,3 +70,19 @@ func _on_part_body_entered(other: Node3D) -> void:
 		return
 	broken = true
 	wicket_broken.emit()
+
+func reset_wicket() -> void:
+	broken = false
+	for part in get_children():
+		if part is RigidBody3D:
+			var body := part as RigidBody3D
+			body.linear_velocity = Vector3.ZERO
+			body.angular_velocity = Vector3.ZERO
+			body.sleeping = false
+			if body.name.begins_with("Stump"):
+				var index := int(body.name.trim_prefix("Stump")) - 1
+				body.position = Vector3((index - 1) * stump_spacing, stump_height * 0.5, 0)
+			else:
+				var index := int(body.name.trim_prefix("Bail"))
+				body.position = Vector3((index - 0.5) * stump_spacing, stump_height + 0.015, 0)
+			body.rotation = Vector3.ZERO
