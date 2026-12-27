@@ -63,6 +63,14 @@ var bowling_team_id := "metro_falcons"
 var batting_team_select: OptionButton
 var bowling_team_select: OptionButton
 var team_ids: Array[String] = []
+var custom_team_data: Dictionary = {}
+var custom_team_counter := 0
+var custom_team_button: Button
+var custom_team_dialog: ConfirmationDialog
+var custom_team_name_input: LineEdit
+var custom_team_roster_input: TextEdit
+var custom_team_primary_picker: ColorPickerButton
+var custom_team_trim_picker: ColorPickerButton
 var last_batting_selection := 0
 var last_bowling_selection := 1
 var first_innings_total := 0
@@ -73,6 +81,7 @@ func _ready() -> void:
 	match_state.innings_complete.connect(_on_innings_complete)
 	$HUD/Controls/RunButton.pressed.connect(_on_run_pressed)
 	_add_gameplay_controls()
+	_load_custom_teams()
 	_add_team_selectors()
 	_create_pitch_collision()
 	_create_stadium()
@@ -219,8 +228,8 @@ func _create_pitch_collision() -> void:
 	add_child(floor_body)
 
 func _create_players() -> void:
-	batting_team_data = TEAM_ROSTER.get_team(batting_team_id)
-	bowling_team_data = TEAM_ROSTER.get_team(bowling_team_id)
+	batting_team_data = _get_team_data(batting_team_id)
+	bowling_team_data = _get_team_data(bowling_team_id)
 	var batter_data: Dictionary = batting_team_data.roster[0]
 	var bowler_data: Dictionary = bowling_team_data.roster[6]
 	batter = PLAYER_SCENE.instantiate() as CricketPlayerModel
@@ -244,11 +253,13 @@ func _create_players() -> void:
 
 func _add_team_selectors() -> void:
 	team_ids = TEAM_ROSTER.get_team_ids()
+	for custom_id in custom_team_data.keys():
+		team_ids.append(str(custom_id))
 	var panel := HBoxContainer.new()
 	panel.name = "TeamSelectors"
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
-	panel.offset_left = -520.0
+	panel.offset_left = -650.0
 	panel.offset_right = -20.0
 	panel.offset_top = 18.0
 	panel.offset_bottom = 62.0
@@ -267,7 +278,7 @@ func _add_team_selectors() -> void:
 	bowling_team_select.custom_minimum_size = Vector2(180, 42)
 	panel.add_child(bowling_team_select)
 	for team_id in team_ids:
-		var team: Dictionary = TEAM_ROSTER.get_team(team_id)
+		var team: Dictionary = _get_team_data(team_id)
 		batting_team_select.add_item(team.name)
 		bowling_team_select.add_item(team.name)
 		var index := batting_team_select.item_count - 1
@@ -277,6 +288,100 @@ func _add_team_selectors() -> void:
 	bowling_team_select.select(team_ids.find(bowling_team_id))
 	batting_team_select.item_selected.connect(_on_batting_team_selected)
 	bowling_team_select.item_selected.connect(_on_bowling_team_selected)
+	custom_team_button = Button.new()
+	custom_team_button.text = "CREATE XI"
+	custom_team_button.pressed.connect(_on_create_custom_team_pressed)
+	panel.add_child(custom_team_button)
+
+func _get_team_data(team_id: String) -> Dictionary:
+	if custom_team_data.has(team_id):
+		return custom_team_data[team_id].duplicate(true)
+	return TEAM_ROSTER.get_team(team_id)
+
+func _load_custom_teams() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://custom_teams.cfg") != OK:
+		return
+	for custom_id in config.get_section_keys("teams"):
+		var saved: Dictionary = config.get_value("teams", custom_id, {})
+		var team := TEAM_ROSTER.create_custom_team(str(saved.get("name", "")), saved.get("players", []), saved.get("primary", Color.BLUE), saved.get("trim", Color.WHITE))
+		if team.is_empty():
+			continue
+		team["id"] = custom_id
+		custom_team_data[custom_id] = team
+		custom_team_counter += 1
+
+func _save_custom_team(team_id: String, team: Dictionary) -> void:
+	var config := ConfigFile.new()
+	config.load("user://custom_teams.cfg")
+	var player_names: Array[String] = []
+	for player in team.roster:
+		player_names.append(str(player.name))
+	config.set_value("teams", team_id, {"name": team.name, "players": player_names, "primary": team.primary, "trim": team.trim})
+	config.save("user://custom_teams.cfg")
+
+func _on_create_custom_team_pressed() -> void:
+	if match_state.legal_balls > 0 or match_state.runs > 0 or match_state.wickets > 0:
+		info_label.text = "Custom teams can only be created before the first delivery."
+		return
+	if custom_team_dialog == null:
+		_build_custom_team_dialog()
+	custom_team_dialog.popup_centered(Vector2i(620, 650))
+
+func _build_custom_team_dialog() -> void:
+	custom_team_dialog = ConfirmationDialog.new()
+	custom_team_dialog.title = "Create a Custom XI"
+	custom_team_dialog.ok_button_text = "SAVE TEAM"
+	var content := VBoxContainer.new()
+	content.custom_minimum_size = Vector2(560, 540)
+	var name_label := Label.new()
+	name_label.text = "Team name"
+	content.add_child(name_label)
+	custom_team_name_input = LineEdit.new()
+	custom_team_name_input.placeholder_text = "Enter team name"
+	content.add_child(custom_team_name_input)
+	var roster_label := Label.new()
+	roster_label.text = "Enter 11 player names, one per line"
+	content.add_child(roster_label)
+	custom_team_roster_input = TextEdit.new()
+	custom_team_roster_input.custom_minimum_size = Vector2(540, 360)
+	custom_team_roster_input.placeholder_text = "Player 1\\nPlayer 2\\n...\\nPlayer 11"
+	content.add_child(custom_team_roster_input)
+	var primary_label := Label.new()
+	primary_label.text = "Primary kit color"
+	content.add_child(primary_label)
+	custom_team_primary_picker = ColorPickerButton.new()
+	custom_team_primary_picker.color = Color(0.2, 0.45, 0.75)
+	content.add_child(custom_team_primary_picker)
+	var trim_label := Label.new()
+	trim_label.text = "Trim color"
+	content.add_child(trim_label)
+	custom_team_trim_picker = ColorPickerButton.new()
+	custom_team_trim_picker.color = Color(0.95, 0.85, 0.3)
+	content.add_child(custom_team_trim_picker)
+	custom_team_dialog.add_child(content)
+	$HUD.add_child(custom_team_dialog)
+	custom_team_dialog.confirmed.connect(_on_custom_team_confirmed)
+
+func _on_custom_team_confirmed() -> void:
+	var names: Array = custom_team_roster_input.text.split("\\n", false)
+	var team := TEAM_ROSTER.create_custom_team(custom_team_name_input.text, names, custom_team_primary_picker.color, custom_team_trim_picker.color)
+	if team.is_empty():
+		info_label.text = "Custom XI needs a team name and 11 unique player names."
+		return
+	custom_team_counter += 1
+	var custom_id := "custom_%d" % custom_team_counter
+	team["id"] = custom_id
+	custom_team_data[custom_id] = team
+	_save_custom_team(custom_id, team)
+	team_ids.append(custom_id)
+	var team_name := str(team.name)
+	batting_team_select.add_item(team_name)
+	bowling_team_select.add_item(team_name)
+	var index := batting_team_select.item_count - 1
+	batting_team_select.set_item_metadata(index, custom_id)
+	bowling_team_select.set_item_metadata(index, custom_id)
+	info_label.text = "Saved %s. Select it as batting or fielding side." % team_name
 
 func _on_batting_team_selected(index: int) -> void:
 	if match_state.legal_balls > 0 or match_state.runs > 0 or match_state.wickets > 0 or match_state.innings_number > 1:
@@ -351,6 +456,7 @@ func _on_bowl_pressed() -> void:
 	if match_state.legal_balls == 0 and match_state.runs == 0 and match_state.wickets == 0:
 		batting_team_select.disabled = true
 		bowling_team_select.disabled = true
+		custom_team_button.disabled = true
 	if is_instance_valid(batter_wicket):
 		batter_wicket.reset_wicket()
 	if active_ball != null:
