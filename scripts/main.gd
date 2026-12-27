@@ -41,6 +41,10 @@ var batting_shot_index := 0
 var contact_window := 1.45
 var ball_is_being_thrown := false
 var throw_resolution_timer := 0.0
+var throw_release_timer := 0.0
+var throw_release_pending := false
+var pending_throw_target_position := Vector3.ZERO
+@export var throw_release_delay := 0.24
 @export var throw_resolution_timeout := 1.15
 var throw_target_wicket: CricketWicket
 @export var fielder_throw_speed := 24.0
@@ -74,7 +78,18 @@ func _process(delta: float) -> void:
 			bowler_runup_active = false
 			bowler.position = bowler_runup_end
 			_release_bowling_delivery()
-	if ball_is_being_thrown and run_system.running:
+	if throw_release_pending:
+		throw_release_timer -= delta
+		if throw_release_timer <= 0.0:
+			throw_release_pending = false
+			if is_instance_valid(active_ball) and is_instance_valid(throw_target_wicket):
+				active_ball.global_position = fielder_throw_release_position()
+				var release_direction := (pending_throw_target_position - active_ball.global_position).normalized()
+				active_ball.freeze = false
+				active_ball.linear_velocity = release_direction * fielder_throw_speed
+				active_ball.angular_velocity = Vector3.ZERO
+				throw_resolution_timer = throw_resolution_timeout
+	if ball_is_being_thrown and run_system.running and not throw_release_pending:
 		throw_resolution_timer -= delta
 		if throw_resolution_timer <= 0.0:
 			ball_is_being_thrown = false
@@ -317,19 +332,26 @@ func _send_nearest_fielder_to_ball() -> void:
 	active_fielder = nearest
 	active_fielder.chase_ball(active_ball)
 
+func fielder_throw_release_position() -> Vector3:
+	if not is_instance_valid(active_fielder):
+		return Vector3.ZERO
+	return active_fielder.global_position + active_fielder.global_basis * Vector3(0.35, 1.45, 0.12)
+
 func _on_fielder_collected_ball(fielder: Node3D) -> void:
 	if fielder != active_fielder or shot_outcome_resolved:
 		return
 	active_fielder = null
 	if run_system.running and is_instance_valid(active_ball):
 		throw_target_wicket = batter_wicket if run_system.throw_target_is_batter_end() else bowler_wicket
-		var target := throw_target_wicket.global_position + Vector3(0.0, 0.85, 0.0)
-		var throw_direction := (target - active_ball.global_position).normalized()
-		active_ball.freeze = false
-		active_ball.linear_velocity = throw_direction * fielder_throw_speed
+		pending_throw_target_position = throw_target_wicket.global_position + Vector3(0.0, 0.85, 0.0)
+		active_ball.freeze = true
+		active_ball.linear_velocity = Vector3.ZERO
 		active_ball.angular_velocity = Vector3.ZERO
+		active_ball.global_position = fielder.global_position + fielder.global_basis * Vector3(0.35, 1.45, 0.12)
 		ball_is_being_thrown = true
-		throw_resolution_timer = throw_resolution_timeout
+		throw_release_pending = true
+		throw_release_timer = throw_release_delay
+		throw_resolution_timer = 0.0
 		run_timer = 0.0
 		fielder.play_pose("throwing")
 		info_label.text = "DIRECT HIT ATTEMPT! Fielder throws at the far wicket."
