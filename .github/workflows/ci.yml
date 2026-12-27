@@ -64,5 +64,8 @@ jobs:
       - name: Run bowling run-up tests
         run: godot --headless --path . --script res://tests/test_bowling_runup.gd
 
+      - name: Run fictional team roster tests
+        run: godot --headless --path . --script res://tests/test_team_roster.gd
+
       - name: Launch practice scene smoke test
         run: godot --headless --path . --quit-after 5
