@@ -53,6 +53,10 @@ func _initialize() -> void:
 	keeper._update_chase(0.016)
 	assert(keeper_catches == 1, "Wicketkeeper should have extended reach for a close high catch")
 	assert(keeper.is_wicketkeeper)
+	assert(keeper.get_node("RigRoot/ArmLeft/Glove").scale.x > fielder.get_node("RigRoot/ArmLeft/Glove").scale.x, "Wicketkeeper should have larger catching gloves")
+	keeper.play_pose("keeper_ready")
+	keeper._apply_pose()
+	assert(is_equal_approx(keeper._parts["rig"].position.y, -0.12), "Keeper-ready pose should lower the body into a crouch")
 
 	# The keeper also gets a small ground-pickup reach bonus.
 	var keeper_pickups := 0
