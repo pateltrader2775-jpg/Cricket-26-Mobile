@@ -26,3 +26,7 @@ Import this folder as a Godot 4 project and run `project.godot`.
 GitHub Actions validates the project and runs headless match-logic tests. Android export will be added after export templates and signing configuration are prepared.
 
 Only original or properly licensed assets may be added. Do not add protected player likenesses, team/league logos, broadcast material, or commercial game assets without permission.
+
+
+## Latest fielding work
+Fielder movement now predicts a short lead from ball velocity, slows near the pickup point, stays inside fielding bounds, and supports a configurable pickup radius. This is still prototype AI; catches, throws, and boundary-stop logic remain future work.
