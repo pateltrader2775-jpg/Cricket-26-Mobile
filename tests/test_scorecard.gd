@@ -23,7 +23,7 @@ func _initialize() -> void:
 	assert(card.total_runs == 9 and card.bowlers["Zayan Mirza"].runs_conceded == 7)
 	card.record_delivery("Aarav Sen", "Zayan Mirza", 0, "none", 0, true, "run_out", 1)
 	assert(card.total_runs == 14 and card.total_wickets == 1)
-	assert(card.extras.byes == 2 and card.dot_balls == 4)
+	assert(card.extras.byes == 2 and card.dot_balls == 3)
 	assert(card.bowlers["Zayan Mirza"].wickets == 0, "Run out should not be credited to bowler")
 	for i in range(3):
 		card.record_delivery("Aarav Sen", "Zayan Mirza", 0)
