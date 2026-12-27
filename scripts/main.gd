@@ -172,6 +172,7 @@ func _on_bowl_pressed() -> void:
 		active_ball.queue_free()
 	active_ball = BALL_SCENE.instantiate() as CricketBall
 	active_ball.name = "LiveBall"
+	active_ball.boundary_crossed.connect(_on_ball_boundary_crossed)
 	active_ball.position = Vector3(randf_range(-0.22, 0.22), 1.12, -6.2)
 	add_child(active_ball)
 	var profile: Dictionary = BOWLING_DELIVERY.get_profile(bowling_type_index)
@@ -212,6 +213,19 @@ func _on_shot_pressed() -> void:
 	info_label.text = "%s timing • %s • %s zone." % [timing.grade, shot_profile.name, placement.zone]
 	delivery_live = false
 	_schedule_ball_cleanup()
+
+func _on_ball_boundary_crossed(is_six: bool) -> void:
+	if not hit_registered or shot_outcome_resolved or match_state.innings_over:
+		return
+	shot_outcome_resolved = true
+	pending_shot_runs = 0
+	run_system.finish()
+	if is_instance_valid(active_fielder):
+		active_fielder.stop_chasing()
+	active_fielder = null
+	var boundary_runs := 6 if is_six else 4
+	match_state.add_runs(boundary_runs)
+	info_label.text = "SIX! Cleared the boundary." if is_six else "FOUR! Reached the boundary."
 
 func _send_nearest_fielder_to_ball() -> void:
 	if active_ball == null or fielders.is_empty():
