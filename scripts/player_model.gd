@@ -1,0 +1,176 @@
+extends Node3D
+class_name CricketPlayerModel
+
+@export var team_color := Color(0.08, 0.28, 0.72)
+@export var trim_color := Color(0.92, 0.94, 0.98)
+@export var skin_color := Color(0.72, 0.48, 0.34)
+@export var helmet_color := Color(0.06, 0.08, 0.12)
+@export var show_bat := true
+
+var animation_time := 0.0
+var current_pose := "idle"
+var _parts: Dictionary = {}
+var _materials: Dictionary = {}
+
+func _ready() -> void:
+	_build_materials()
+	_build_player()
+
+func _process(delta: float) -> void:
+	animation_time += delta
+	_apply_pose()
+
+func play_pose(pose_name: String) -> void:
+	if ["idle", "batting", "bowling", "running", "celebration"].has(pose_name):
+		current_pose = pose_name
+
+func set_team_colors(primary: Color, secondary: Color) -> void:
+	team_color = primary
+	trim_color = secondary
+	if is_inside_tree():
+		_rebuild()
+
+func _rebuild() -> void:
+	for child in get_children():
+		child.queue_free()
+	_parts.clear()
+	_build_materials()
+	_build_player()
+
+func _build_materials() -> void:
+	_materials = {
+		"team": _mat(team_color, 0.25),
+		"trim": _mat(trim_color, 0.35),
+		"skin": _mat(skin_color, 0.45),
+		"helmet": _mat(helmet_color, 0.2),
+		"pad": _mat(Color(0.88, 0.89, 0.86), 0.65),
+		"shoe": _mat(Color(0.08, 0.09, 0.11), 0.4),
+		"bat": _mat(Color(0.68, 0.43, 0.19), 0.35),
+		"rubber": _mat(Color(0.13, 0.14, 0.16), 0.7)
+	}
+
+func _mat(color: Color, roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
+
+func _build_player() -> void:
+	var root := Node3D.new()
+	root.name = "RigRoot"
+	add_child(root)
+	_parts["rig"] = root
+
+	_add_capsule(root, "Torso", Vector3(0, 1.48, 0), Vector3(0.46, 0.62, 0.28), "team")
+	_add_sphere(root, "ShoulderLeft", Vector3(-0.31, 1.78, 0), Vector3(0.2, 0.2, 0.2), "team")
+	_add_sphere(root, "ShoulderRight", Vector3(0.31, 1.78, 0), Vector3(0.2, 0.2, 0.2), "team")
+	_add_capsule(root, "Head", Vector3(0, 2.13, 0), Vector3(0.25, 0.29, 0.24), "skin")
+	_add_sphere(root, "Helmet", Vector3(0, 2.31, -0.015), Vector3(0.29, 0.22, 0.28), "helmet")
+	_add_box(root, "HelmetPeak", Vector3(0, 2.2, 0.22), Vector3(0.38, 0.045, 0.28), "helmet")
+	_add_box(root, "HelmetGrill", Vector3(0, 2.05, 0.22), Vector3(0.36, 0.2, 0.035), "rubber")
+
+	var arm_l := _make_pivot(root, "ArmLeft", Vector3(-0.39, 1.76, 0))
+	_add_limb(arm_l, "UpperArm", Vector3(0, -0.22, 0), Vector3(0.14, 0.34, 0.14), "team")
+	_add_limb(arm_l, "Forearm", Vector3(0, -0.55, 0.015), Vector3(0.12, 0.31, 0.12), "skin")
+	_add_sphere(arm_l, "Glove", Vector3(0, -0.76, 0.05), Vector3(0.15, 0.11, 0.13), "pad")
+	_parts["arm_l"] = arm_l
+
+	var arm_r := _make_pivot(root, "ArmRight", Vector3(0.39, 1.76, 0))
+	_add_limb(arm_r, "UpperArm", Vector3(0, -0.22, 0), Vector3(0.14, 0.34, 0.14), "team")
+	_add_limb(arm_r, "Forearm", Vector3(0, -0.55, 0.015), Vector3(0.12, 0.31, 0.12), "skin")
+	_add_sphere(arm_r, "Glove", Vector3(0, -0.76, 0.05), Vector3(0.15, 0.11, 0.13), "pad")
+	_parts["arm_r"] = arm_r
+
+	var leg_l := _make_pivot(root, "LegLeft", Vector3(-0.16, 1.12, 0))
+	_add_limb(leg_l, "Thigh", Vector3(0, -0.23, 0), Vector3(0.17, 0.38, 0.18), "team")
+	_add_limb(leg_l, "Pad", Vector3(0, -0.62, 0.08), Vector3(0.17, 0.42, 0.16), "pad")
+	_add_box(leg_l, "Shoe", Vector3(0, -0.98, 0.12), Vector3(0.23, 0.12, 0.38), "shoe")
+	_parts["leg_l"] = leg_l
+
+	var leg_r := _make_pivot(root, "LegRight", Vector3(0.16, 1.12, 0))
+	_add_limb(leg_r, "Thigh", Vector3(0, -0.23, 0), Vector3(0.17, 0.38, 0.18), "team")
+	_add_limb(leg_r, "Pad", Vector3(0, -0.62, 0.08), Vector3(0.17, 0.42, 0.16), "pad")
+	_add_box(leg_r, "Shoe", Vector3(0, -0.98, 0.12), Vector3(0.23, 0.12, 0.38), "shoe")
+	_parts["leg_r"] = leg_r
+
+	_add_box(root, "ChestStripe", Vector3(0, 1.61, 0.145), Vector3(0.48, 0.055, 0.025), "trim")
+	_add_box(root, "WaistBand", Vector3(0, 1.13, 0), Vector3(0.43, 0.1, 0.29), "trim")
+
+	if show_bat:
+		var bat := Node3D.new()
+		bat.name = "Bat"
+		bat.position = Vector3(0.55, 0.82, 0.1)
+		root.add_child(bat)
+		_add_box(bat, "Blade", Vector3(0, -0.26, 0), Vector3(0.12, 0.56, 0.055), "bat")
+		_add_box(bat, "Handle", Vector3(0, 0.12, 0), Vector3(0.055, 0.24, 0.055), "rubber")
+		_parts["bat"] = bat
+
+func _make_pivot(parent: Node3D, part_name: String, at: Vector3) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = part_name
+	pivot.position = at
+	parent.add_child(pivot)
+	return pivot
+
+func _add_capsule(parent: Node3D, part_name: String, at: Vector3, scale_value: Vector3, material_key: String) -> void:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	_add_mesh(parent, part_name, at, scale_value, mesh, material_key)
+
+func _add_limb(parent: Node3D, part_name: String, at: Vector3, scale_value: Vector3, material_key: String) -> void:
+	_add_capsule(parent, part_name, at, scale_value, material_key)
+
+func _add_sphere(parent: Node3D, part_name: String, at: Vector3, scale_value: Vector3, material_key: String) -> void:
+	_add_mesh(parent, part_name, at, scale_value, SphereMesh.new(), material_key)
+
+func _add_box(parent: Node3D, part_name: String, at: Vector3, scale_value: Vector3, material_key: String) -> void:
+	_add_mesh(parent, part_name, at, scale_value, BoxMesh.new(), material_key)
+
+func _add_mesh(parent: Node3D, part_name: String, at: Vector3, scale_value: Vector3, mesh: Mesh, material_key: String) -> void:
+	var node := MeshInstance3D.new()
+	node.name = part_name
+	node.position = at
+	node.scale = scale_value
+	node.mesh = mesh
+	node.material_override = _materials[material_key]
+	parent.add_child(node)
+
+func _apply_pose() -> void:
+	var left_arm: Node3D = _parts.get("arm_l")
+	var right_arm: Node3D = _parts.get("arm_r")
+	var left_leg: Node3D = _parts.get("leg_l")
+	var right_leg: Node3D = _parts.get("leg_r")
+	if left_arm == null:
+		return
+	var swing := sin(animation_time * 7.0) * 0.45
+	match current_pose:
+		"batting":
+			left_arm.rotation.x = -0.8
+			right_arm.rotation.x = -1.15
+			left_arm.rotation.z = -0.35
+			right_arm.rotation.z = 0.35
+			left_leg.rotation.x = -0.12
+			right_leg.rotation.x = 0.12
+		"bowling":
+			left_arm.rotation.x = -1.2
+			right_arm.rotation.x = 1.35
+			left_arm.rotation.z = -0.5
+			right_arm.rotation.z = 0.45
+			left_leg.rotation.x = 0.4
+			right_leg.rotation.x = -0.35
+		"running":
+			left_arm.rotation.x = swing
+			right_arm.rotation.x = -swing
+			left_leg.rotation.x = -swing * 0.8
+			right_leg.rotation.x = swing * 0.8
+		"celebration":
+			left_arm.rotation.x = -2.4
+			right_arm.rotation.x = -2.4
+			left_arm.rotation.z = -0.7
+			right_arm.rotation.z = 0.7
+		_:
+			left_arm.rotation = Vector3.ZERO
+			right_arm.rotation = Vector3.ZERO
+			left_leg.rotation = Vector3.ZERO
+			right_leg.rotation = Vector3.ZERO
