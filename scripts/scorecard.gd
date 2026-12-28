@@ -75,9 +75,12 @@ func record_delivery(batter_name: String, bowler_name: String, batter_runs: int 
 	total_extras += extra_runs
 	if not wicket_type.is_empty():
 		var dismissed_name := dismissed_batter_name if not dismissed_batter_name.is_empty() else batter_name
-		var dismissed_line: Dictionary = batters.get(dismissed_name, {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "dismissal": "not out"})
-		dismissed_line.dismissal = wicket_type
-		batters[dismissed_name] = dismissed_line
+		if dismissed_name == batter_name:
+			batter_line.dismissal = wicket_type
+		else:
+			var dismissed_line: Dictionary = batters.get(dismissed_name, {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "dismissal": "not out"})
+			dismissed_line.dismissal = wicket_type
+			batters[dismissed_name] = dismissed_line
 		if wicket_type != "run_out":
 			bowler_line.wickets += 1
 	if legal_ball:
