@@ -186,7 +186,7 @@ func _on_wicket_broken(wicket: CricketWicket) -> void:
 		pending_shot_runs = 0
 		var completed_before_run_out: int = run_system.completed_runs
 		run_system.finish()
-		_record_scorecard_delivery(0, "none", 0, true, "run_out", completed_before_run_out)
+		_record_scorecard_delivery(0, "none", 0, true, "run_out", completed_before_run_out, batter.name)
 		wicket_fell_this_delivery = true
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, completed_before_run_out, true, "run_out")
 		throw_target_wicket = null
@@ -651,7 +651,7 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		if was_diving:
 			_swap_batting_pair()
 		batter.play_pose("diving")
-		_record_scorecard_delivery(0, "none", 0, true, "run_out", completed_before_pickup)
+		_record_scorecard_delivery(0, "none", 0, true, "run_out", completed_before_pickup, batter.name)
 		wicket_fell_this_delivery = true
 		match_state.record_delivery(0, MatchState.EXTRA_NONE, 0, completed_before_pickup, true, "run_out")
 		info_label.text = "RUN OUT! Fielder collected the ball before the crease."
@@ -831,10 +831,10 @@ func _on_innings_complete() -> void:
 		innings_button.visible = false
 		info_label.text = "MATCH OVER — %s. Final score %s." % [match_state.get_result_text(), match_state.get_score_text()]
 
-func _record_scorecard_delivery(batter_runs: int = 0, extra_type: String = "none", extra_runs: int = 0, legal_ball: bool = true, wicket_type: String = "", completed_runs: int = 0) -> void:
+func _record_scorecard_delivery(batter_runs: int = 0, extra_type: String = "none", extra_runs: int = 0, legal_ball: bool = true, wicket_type: String = "", completed_runs: int = 0, dismissed_batter_name: String = "") -> void:
 	var batter_name := delivery_batter_name if not delivery_batter_name.is_empty() else batter.name
 	var bowler_name := delivery_bowler_name if not delivery_bowler_name.is_empty() else bowler.name
-	scorecard.record_delivery(batter_name, bowler_name, batter_runs, extra_type, extra_runs, legal_ball, wicket_type, completed_runs)
+	scorecard.record_delivery(batter_name, bowler_name, batter_runs, extra_type, extra_runs, legal_ball, wicket_type, completed_runs, dismissed_batter_name)
 
 func _on_scorecard_pressed() -> void:
 	var sections: Array[String] = []
