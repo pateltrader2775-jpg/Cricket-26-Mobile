@@ -654,11 +654,10 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		var total_runs: int = max(pending_shot_runs, run_system.completed_runs)
 		if (total_runs - run_system.completed_runs) % 2 == 1:
 			_swap_batting_pair()
-		if run_system.completed_runs > 0:
-			batter.position.z = -7.0 if run_system.end_index == 1 else 2.1
 		run_system.finish()
 		_record_scorecard_delivery(total_runs)
 		match_state.add_runs(total_runs)
+		_sync_batter_pair_to_striker_end()
 		batter.play_pose("celebration" if total_runs >= 4 else "running")
 		info_label.text = "Ball fielded. %d runs scored." % total_runs
 
@@ -866,6 +865,8 @@ func _on_next_innings_pressed() -> void:
 	batting_team_select.select(team_ids.find(batting_team_id))
 	bowling_team_select.select(team_ids.find(bowling_team_id))
 	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
+	_configure_player(non_striker, batting_team_data.roster[1], batting_team_data, false)
+	_sync_batter_pair_to_striker_end()
 	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
 	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
 	for i in range(7):
