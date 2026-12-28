@@ -30,6 +30,9 @@ jobs:
       - name: Run match-state tests
         run: godot --headless --path . --script res://tests/test_match_state.gd
 
+      - name: Run batting pair tests
+        run: godot --headless --path . --script res://tests/test_batting_pair.gd
+
       - name: Run player and ball tests
         run: godot --headless --path . --script res://tests/test_player_and_ball.gd
 
