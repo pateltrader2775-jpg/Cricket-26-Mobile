@@ -23,6 +23,7 @@ func _initialize() -> void:
 	assert(card.total_runs == 13 and card.bowlers["Zayan Mirza"].runs_conceded == 11)
 	card.record_delivery("Aarav Sen", "Zayan Mirza", 0, "none", 0, true, "run_out", 1)
 	assert(card.total_runs == 14 and card.total_wickets == 1)
+	assert(card.batters["Aarav Sen"].dismissal == "run_out", "Dismissal must remain on the scoring batter when both roles match")
 	assert(card.extras.byes == 2 and card.extras.no_balls == 1 and card.total_extras == 4 and card.dot_balls == 3)
 	assert(card.bowlers["Zayan Mirza"].wickets == 0, "Run out should not be credited to bowler")
 	for i in range(3):
