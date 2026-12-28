@@ -33,7 +33,7 @@ func _test_basic_scoring() -> void:
 	assert(state.get_score_text() == "4/0")
 	assert(state.get_overs_text() == "0.1")
 	assert(state.record_delivery(1))
-	assert(state.batting_end == 1)
+	assert(state.batting_end == 0, "A completed run changes striker identity, not the crease")
 	state.queue_free()
 
 func _test_extras_and_legal_balls() -> void:
@@ -52,13 +52,13 @@ func _test_extras_and_legal_balls() -> void:
 func _test_strike_rotation_and_over_end() -> void:
 	var state = _new_state(2)
 	assert(state.record_delivery(1))
-	assert(state.batting_end == 1)
+	assert(state.batting_end == 0)
 	assert(state.record_delivery(0))
-	assert(state.batting_end == 1)
+	assert(state.batting_end == 0)
 	for i in range(4):
 		assert(state.record_delivery(0))
 	assert(state.legal_balls == 6)
-	assert(state.batting_end == 0)
+	assert(state.batting_end == 1, "The striker crease changes at the end of the over")
 	assert(state.get_overs_text() == "1.0")
 	state.queue_free()
 
@@ -83,7 +83,7 @@ func _test_completed_runs_before_run_out() -> void:
 	var state = _new_state(2)
 	assert(state.record_delivery(0, MatchStateScript.EXTRA_NONE, 0, 1, true, "run_out"))
 	assert(state.runs == 1 and state.wickets == 1 and state.legal_balls == 1)
-	assert(state.batting_end == 1)
+	assert(state.batting_end == 0, "Run-out completed runs are resolved by the pair controller")
 	state.queue_free()
 
 func _test_chase_and_result() -> void:
@@ -128,9 +128,9 @@ func _test_tied_match_result() -> void:
 func _test_extra_run_strike_rotation() -> void:
 	var state = _new_state(2)
 	assert(state.record_delivery(0, MatchStateScript.EXTRA_BYE, 1, 1))
-	assert(state.batting_end == 1, "One completed bye should rotate strike once")
+	assert(state.batting_end == 0, "The batting-pair controller handles odd-run striker changes")
 	assert(state.record_delivery(0, MatchStateScript.EXTRA_WIDE, 2, 1))
-	assert(state.batting_end == 0, "One additional run on a wide should rotate strike")
+	assert(state.batting_end == 0, "A wide does not directly change the striker crease")
 	state.queue_free()
 
 func _test_invalid_inputs_and_reset() -> void:
