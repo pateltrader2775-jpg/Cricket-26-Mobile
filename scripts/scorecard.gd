@@ -28,7 +28,7 @@ func reset() -> void:
 	dot_balls = 0
 	extras = {"wides": 0, "no_balls": 0, "byes": 0, "leg_byes": 0}
 
-func record_delivery(batter_name: String, bowler_name: String, batter_runs: int = 0, extra_type: String = "none", extra_runs: int = 0, legal_ball: bool = true, wicket_type: String = "", completed_runs: int = 0) -> void:
+func record_delivery(batter_name: String, bowler_name: String, batter_runs: int = 0, extra_type: String = "none", extra_runs: int = 0, legal_ball: bool = true, wicket_type: String = "", completed_runs: int = 0, dismissed_batter_name: String = "") -> void:
 	if batter_runs < 0 or extra_runs < 0 or completed_runs < 0:
 		return
 	var kind := extra_type.to_lower()
@@ -74,7 +74,10 @@ func record_delivery(batter_name: String, bowler_name: String, batter_runs: int 
 		extras.leg_byes += extra_runs
 	total_extras += extra_runs
 	if not wicket_type.is_empty():
-		batter_line.dismissal = wicket_type
+		var dismissed_name := dismissed_batter_name if not dismissed_batter_name.is_empty() else batter_name
+		var dismissed_line: Dictionary = batters.get(dismissed_name, {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "dismissal": "not out"})
+		dismissed_line.dismissal = wicket_type
+		batters[dismissed_name] = dismissed_line
 		if wicket_type != "run_out":
 			bowler_line.wickets += 1
 	if legal_ball:
