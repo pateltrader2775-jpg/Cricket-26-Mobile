@@ -483,7 +483,7 @@ func _refresh_team_rosters() -> void:
 	batting_roster_index = 0
 	non_striker_roster_index = 1
 	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
-	_configure_player(non_striker, batting_team_data.roster[1], batting_team_data, false)
+	_configure_player(non_striker, batting_team_data.roster[1], batting_team_data, true)
 	_sync_batter_pair_to_striker_end()
 	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
 	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
@@ -867,7 +867,7 @@ func _on_next_innings_pressed() -> void:
 	batting_team_select.select(team_ids.find(batting_team_id))
 	bowling_team_select.select(team_ids.find(bowling_team_id))
 	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
-	_configure_player(non_striker, batting_team_data.roster[1], batting_team_data, false)
+	_configure_player(non_striker, batting_team_data.roster[1], batting_team_data, true)
 	_sync_batter_pair_to_striker_end()
 	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
 	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
