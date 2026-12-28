@@ -85,11 +85,8 @@ func record_delivery(
 	if legal_delivery:
 		legal_balls += 1
 
-	var strike_runs := completed_runs
-	if kind == EXTRA_NONE or kind == EXTRA_NO_BALL:
-		strike_runs += batter_runs
-	if strike_runs % 2 == 1:
-		batting_end = 1 - batting_end
+	# The active striker changes after odd completed runs in the batting-pair
+	# controller. This field tracks the striker's crease, which changes at over end.
 	if legal_delivery and legal_balls > 0 and legal_balls % 6 == 0:
 		batting_end = 1 - batting_end
 
