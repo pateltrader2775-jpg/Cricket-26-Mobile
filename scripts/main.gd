@@ -93,6 +93,8 @@ var innings_button: Button
 var scorecard = SCORECARD_SCRIPT.new()
 var first_innings_scorecard: Dictionary = {}
 var scorecard_dialog: AcceptDialog
+var delivery_batter_name := ""
+var delivery_bowler_name := ""
 
 func _ready() -> void:
 	match_state.score_changed.connect(_on_score_changed)
@@ -531,6 +533,8 @@ func _on_bowl_pressed() -> void:
 	if active_ball != null:
 		active_ball.queue_free()
 	active_ball = null
+	delivery_batter_name = batter.name
+	delivery_bowler_name = bowler.name
 	pending_bowling_profile = BOWLING_DELIVERY.get_profile(bowling_type_index)
 	bowling_type_index = (bowling_type_index + 1) % BOWLING_DELIVERY.get_types().size()
 	bowler_runup_start = bowler.position
@@ -826,6 +830,39 @@ func _on_innings_complete() -> void:
 	else:
 		innings_button.visible = false
 		info_label.text = "MATCH OVER — %s. Final score %s." % [match_state.get_result_text(), match_state.get_score_text()]
+
+func _record_scorecard_delivery(batter_runs: int = 0, extra_type: String = "none", extra_runs: int = 0, legal_ball: bool = true, wicket_type: String = "", completed_runs: int = 0) -> void:
+	var batter_name := delivery_batter_name if not delivery_batter_name.is_empty() else batter.name
+	var bowler_name := delivery_bowler_name if not delivery_bowler_name.is_empty() else bowler.name
+	scorecard.record_delivery(batter_name, bowler_name, batter_runs, extra_type, extra_runs, legal_ball, wicket_type, completed_runs)
+
+func _on_scorecard_pressed() -> void:
+	var sections: Array[String] = []
+	if match_state.innings_number == 2 and not first_innings_scorecard.is_empty():
+		sections.append(_format_scorecard_snapshot(first_innings_scorecard, "FIRST INNINGS"))
+	sections.append(_format_scorecard_snapshot(scorecard.get_snapshot(), "SECOND INNINGS" if match_state.innings_number == 2 else "INNINGS"))
+	scorecard_dialog.dialog_text = "\n\n".join(sections)
+	scorecard_dialog.popup_centered(Vector2i(760, 620))
+
+func _format_scorecard_snapshot(snapshot: Dictionary, heading: String) -> String:
+	var lines: Array[String] = [heading]
+	var total_runs := int(snapshot.get("total_runs", 0))
+	var total_wickets := int(snapshot.get("total_wickets", 0))
+	var balls := int(snapshot.get("legal_balls", 0))
+	lines.append("Score: %d/%d   Overs: %d.%d" % [total_runs, total_wickets, int(balls / 6), balls % 6])
+	lines.append("Batting")
+	var batting: Dictionary = snapshot.get("batters", {})
+	for player_name in batting.keys():
+		var entry: Dictionary = batting[player_name]
+		lines.append("%s  %d (%d)  4s %d  6s %d  %s" % [player_name, int(entry.get("runs", 0)), int(entry.get("balls", 0)), int(entry.get("fours", 0)), int(entry.get("sixes", 0)), str(entry.get("dismissal", "not out"))])
+	lines.append("Bowling")
+	var bowling: Dictionary = snapshot.get("bowlers", {})
+	for player_name in bowling.keys():
+		var entry: Dictionary = bowling[player_name]
+		lines.append("%s  %s overs  %d runs  %d wickets" % [player_name, str(entry.get("overs", "0.0")), int(entry.get("runs_conceded", 0)), int(entry.get("wickets", 0))])
+	var extras: Dictionary = snapshot.get("extras", {})
+	lines.append("Extras: %d  (Wd %d, NB %d, B %d, LB %d)  •  Dot balls: %d" % [int(snapshot.get("total_extras", 0)), int(extras.get("wides", 0)), int(extras.get("no_balls", 0)), int(extras.get("byes", 0)), int(extras.get("leg_byes", 0)), int(snapshot.get("dot_balls", 0))])
+	return "\n".join(lines)
 
 func _configure_player(player: CricketPlayerModel, player_data: Dictionary, team_data: Dictionary, with_bat: bool) -> void:
 	if not is_instance_valid(player):
