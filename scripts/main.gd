@@ -538,6 +538,7 @@ func _on_bowl_pressed() -> void:
 	bowler_runup_active = true
 	bowler.play_pose("running")
 	batter.play_pose("batting")
+	non_striker.play_pose("idle")
 	delivery_live = true
 	ball_is_being_thrown = false
 	hit_registered = false
@@ -761,6 +762,7 @@ func _schedule_ball_cleanup() -> void:
 	throw_release_pending = false
 	throw_target_wicket = null
 	batter.play_pose("idle")
+	non_striker.play_pose("idle")
 	bowler.play_pose("idle")
 	cleanup_pending = false
 
@@ -804,9 +806,9 @@ func _on_dive_pressed() -> void:
 	run_start_position = batter.position
 	run_elapsed = 0.0
 	run_timer = 0.35
-	run_finish_position = Vector3(batter.position.x, batter.position.y, -7.0 if run_system.end_index == 0 else 2.1)
+	run_finish_position = Vector3(batter.position.x, batter.position.y, BATTING_PAIR.opposite_crease_z(batter.position.z))
 	non_striker_run_start = non_striker.position
-	non_striker_run_finish = Vector3(non_striker.position.x, non_striker.position.y, 2.1 if run_system.end_index == 0 else -7.0)
+	non_striker_run_finish = Vector3(non_striker.position.x, non_striker.position.y, BATTING_PAIR.opposite_crease_z(non_striker.position.z))
 	batter.play_pose("diving")
 	non_striker.play_pose("running")
 	info_label.text = "DIVE! Batter stretches for the crease."
