@@ -25,6 +25,7 @@ An original Android-first 3D cricket game built with Godot 4. It is not affiliat
 - Player batting and bowling ratings influence delivery speed and shot power; fielding ratings influence chase speed.
 - Android-friendly match controls arranged in a compact grid.
 - Two active batting models: striker and non-striker move together between creases, exchange striker roles after odd completed runs, and retain the correct pair across wickets and over changes.
+- Match deliveries are recorded against the batter and bowler who took part, and the SCORECARD screen presents both innings with batting, bowling, extras, and dot-ball summaries.
 - Striker-crease state is tracked separately from odd-run role changes; the end-of-over strike change is handled by the batting-pair controller.
 
 ## Important status
