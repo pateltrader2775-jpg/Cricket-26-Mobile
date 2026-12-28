@@ -24,6 +24,8 @@ An original Android-first 3D cricket game built with Godot 4. It is not affiliat
 - Team selection before the first delivery and a custom XI creator with 11 unique player names and selectable kit colors. Custom XIs are saved locally in the app's `user://custom_teams.cfg` file.
 - Player batting and bowling ratings influence delivery speed and shot power; fielding ratings influence chase speed.
 - Android-friendly match controls arranged in a compact grid.
+- Two active batting models: striker and non-striker move together between creases, exchange striker roles after odd completed runs, and retain the correct pair across wickets and over changes.
+- Striker-crease state is tracked separately from odd-run role changes; the end-of-over strike change is handled by the batting-pair controller.
 
 ## Important status
 This is an evolving playable prototype, not yet a finished commercial-quality cricket game. The current match simulation still needs broader cricket-law coverage, full scorecards and innings presentation, batting order and bowling changes, richer fielding and run-out adjudication, additional player models/animations, audio, replay, tournaments, career progression, accessibility, and device optimization.
