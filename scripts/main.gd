@@ -629,7 +629,7 @@ func _on_fielder_collected_ball(fielder: Node3D) -> void:
 		return
 	active_fielder = null
 	if run_system.running and is_instance_valid(active_ball):
-		throw_target_wicket = batter_wicket if run_system.throw_target_is_batter_end() else bowler_wicket
+		throw_target_wicket = batter_wicket if batter.position.z < -2.0 else bowler_wicket
 		pending_throw_target_position = throw_target_wicket.global_position + Vector3(0.0, 0.85, 0.0)
 		pending_throw_release_position = fielder.global_position + fielder.global_basis * Vector3(0.35, 1.45, 0.12)
 		active_ball.freeze = true
