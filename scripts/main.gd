@@ -20,6 +20,7 @@ const BOWLING_ROTATION = preload("res://scripts/bowling_rotation.gd")
 @onready var camera: Camera3D = $Camera3D
 
 var batter: CricketPlayerModel
+var non_striker: CricketPlayerModel
 var bowler: CricketPlayerModel
 var active_ball: CricketBall
 var close_camera := false
@@ -38,6 +39,8 @@ var run_elapsed := 0.0
 var run_duration := 0.8
 var run_start_position := Vector3.ZERO
 var run_finish_position := Vector3.ZERO
+var non_striker_run_start := Vector3.ZERO
+var non_striker_run_finish := Vector3.ZERO
 var bowling_type_index := 0
 var batting_shot_index := 0
 var contact_window := 1.45
@@ -65,6 +68,7 @@ var bowler_roster_indices: Array[int] = [6, 7, 8, 9, 10]
 var bowler_over_counts: Dictionary = {}
 var current_bowler_roster_index := 6
 var batting_roster_index := 0
+var non_striker_roster_index := 1
 var wicket_fell_this_delivery := false
 var batting_team_id := "coastal_comets"
 var bowling_team_id := "metro_falcons"
@@ -132,7 +136,8 @@ func _process(delta: float) -> void:
 			ball_is_being_thrown = false
 			throw_target_wicket = null
 			if run_system.complete_run() and is_instance_valid(batter):
-				batter.position.z = -7.0 if run_system.end_index == 1 else 2.1
+				_swap_batting_pair()
+				_sync_batter_pair_to_striker_end()
 				batter.play_pose("batting")
 			info_label.text = "Throw missed! Batter made the crease safely."
 	elif run_system.running and not ball_is_being_thrown:
@@ -140,11 +145,17 @@ func _process(delta: float) -> void:
 		run_timer = maxf(run_duration - run_elapsed, 0.0)
 		if is_instance_valid(batter):
 			batter.position = run_system.get_run_position(run_start_position, run_finish_position, run_elapsed, run_duration)
+		if is_instance_valid(non_striker):
+			non_striker.position = run_system.get_run_position(non_striker_run_start, non_striker_run_finish, run_elapsed, run_duration)
 		if run_timer <= 0.0:
 			run_system.complete_run()
+			_swap_batting_pair()
 			if is_instance_valid(batter):
-				batter.position = run_finish_position
+				batter.position = non_striker_run_finish
 				batter.play_pose("batting")
+			if is_instance_valid(non_striker):
+				non_striker.position = run_finish_position
+				non_striker.play_pose("batting")
 			info_label.text = "Run completed! Total completed: %d. Tap RUN again to turn back." % run_system.completed_runs
 
 func _create_stadium() -> void:
@@ -253,6 +264,7 @@ func _create_players() -> void:
 	batting_team_data = _get_team_data(batting_team_id)
 	bowling_team_data = _get_team_data(bowling_team_id)
 	var batter_data: Dictionary = batting_team_data.roster[0]
+	var non_striker_data: Dictionary = batting_team_data.roster[1]
 	var bowler_data: Dictionary = bowling_team_data.roster[current_bowler_roster_index]
 	bowler_over_counts.clear()
 	batter_stats = batter_data
@@ -264,6 +276,14 @@ func _create_players() -> void:
 	batter.trim_color = batting_team_data.trim
 	batter.position = Vector3(0, 0, 2.1)
 	add_child(batter)
+	non_striker = PLAYER_SCENE.instantiate() as CricketPlayerModel
+	non_striker.name = non_striker_data.name
+	non_striker.jersey_number = non_striker_data.jersey_number
+	non_striker.team_color = batting_team_data.primary
+	non_striker.trim_color = batting_team_data.trim
+	non_striker.position = Vector3(0, 0, -7.0)
+	non_striker.rotation_degrees.y = 180.0
+	add_child(non_striker)
 	bowler = PLAYER_SCENE.instantiate() as CricketPlayerModel
 	bowler.name = bowler_data.name
 	bowler.jersey_number = bowler_data.jersey_number
@@ -461,6 +481,8 @@ func _refresh_team_rosters() -> void:
 	bowling_team_data = _get_team_data(bowling_team_id)
 	batting_roster_index = 0
 	_configure_player(batter, batting_team_data.roster[0], batting_team_data, true)
+	_configure_player(non_striker, batting_team_data.roster[1], batting_team_data, false)
+	_sync_batter_pair_to_striker_end()
 	_configure_player(bowler, bowling_team_data.roster[6], bowling_team_data, false)
 	var fielding_roster_indices := [0, 1, 2, 3, 5, 7, 8]
 	for i in range(7):
@@ -675,11 +697,22 @@ func _advance_bowler_after_over() -> void:
 	info_label.text = "Over complete. %s takes the next over." % bowler.name
 
 
-func _sync_batter_to_striker_end() -> void:
-	if not is_instance_valid(batter):
-		return
-	# MatchState uses end 0 for the initial striker crease and end 1 for the far crease.
-	batter.position = Vector3(batter.position.x, 0.0, -7.0 if match_state.batting_end == 1 else 2.1)
+func _sync_batter_pair_to_striker_end() -> void:
+	# MatchState uses end 0 for the striker crease and end 1 for the far crease.
+	var striker_z := -7.0 if match_state.batting_end == 1 else 2.1
+	if is_instance_valid(batter):
+		batter.position = Vector3(batter.position.x, 0.0, striker_z)
+	if is_instance_valid(non_striker):
+		non_striker.position = Vector3(non_striker.position.x, 0.0, -7.0 if match_state.batting_end == 0 else 2.1)
+
+func _swap_batting_pair() -> void:
+	var previous_striker := batter
+	batter = non_striker
+	non_striker = previous_striker
+	var previous_index := batting_roster_index
+	batting_roster_index = non_striker_roster_index
+	non_striker_roster_index = previous_index
+	batter_stats = batting_team_data.roster[batting_roster_index]
 
 
 func _schedule_ball_cleanup() -> void:
@@ -706,13 +739,13 @@ func _schedule_ball_cleanup() -> void:
 		active_ball.queue_free()
 	active_ball = null
 	if wicket_fell_this_delivery:
-		if not match_state.innings_over and batting_roster_index + 1 < batting_team_data.roster.size():
-			batting_roster_index += 1
+		if not match_state.innings_over and maxi(batting_roster_index, non_striker_roster_index) + 1 < batting_team_data.roster.size():
+			batting_roster_index = maxi(batting_roster_index, non_striker_roster_index) + 1
 			_configure_player(batter, batting_team_data.roster[batting_roster_index], batting_team_data, true)
 			info_label.text = "Next batter: %s." % batter.name
 		wicket_fell_this_delivery = false
 	_advance_bowler_after_over()
-	_sync_batter_to_striker_end()
+	_sync_batter_pair_to_striker_end()
 	ball_is_being_thrown = false
 	throw_resolution_timer = 0.0
 	throw_release_timer = 0.0
@@ -746,7 +779,10 @@ func _on_run_pressed() -> void:
 		run_timer = run_duration
 		run_start_position = batter.position
 		run_finish_position = Vector3(batter.position.x, batter.position.y, -7.0 if run_system.end_index == 0 else 2.1)
+		non_striker_run_start = non_striker.position
+		non_striker_run_finish = Vector3(non_striker.position.x, non_striker.position.y, 2.1 if run_system.end_index == 0 else -7.0)
 		batter.play_pose("running")
+		non_striker.play_pose("running")
 		info_label.text = "Running between wickets..."
 	else:
 		info_label.text = "Finish the current run before starting another."
@@ -760,7 +796,10 @@ func _on_dive_pressed() -> void:
 	run_elapsed = 0.0
 	run_timer = 0.35
 	run_finish_position = Vector3(batter.position.x, batter.position.y, -7.0 if run_system.end_index == 0 else 2.1)
+	non_striker_run_start = non_striker.position
+	non_striker_run_finish = Vector3(non_striker.position.x, non_striker.position.y, 2.1 if run_system.end_index == 0 else -7.0)
 	batter.play_pose("diving")
+	non_striker.play_pose("running")
 	info_label.text = "DIVE! Batter stretches for the crease."
 
 func _on_score_changed(runs: int, wickets: int, balls: int) -> void:
@@ -805,6 +844,7 @@ func _on_next_innings_pressed() -> void:
 		return
 	scorecard.reset()
 	batting_roster_index = 0
+	non_striker_roster_index = 1
 	wicket_fell_this_delivery = false
 	innings_button.visible = false
 	var previous_batting_team := batting_team_data
@@ -847,7 +887,7 @@ func _on_next_innings_pressed() -> void:
 	if is_instance_valid(bowler_wicket):
 		bowler_wicket.reset_wicket()
 	_reset_fielders_to_starting_positions()
-	batter.position = Vector3(0.0, 0.0, 2.1)
+	_sync_batter_pair_to_striker_end()
 	bowler.position = Vector3(0.0, 0.0, -7.0)
 	batter.play_pose("idle")
 	bowler.play_pose("idle")
